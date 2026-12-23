@@ -6,7 +6,7 @@ A free typeface, drawn by everyone who joins.
 
 Draw a letter on your phone at [communitysans.com](https://communitysans.com). Each letter is an average of people's drawings. Every new drawing pulls its letter 20% closer, so the font keeps moving and the latest drawings count most.
 
-You can draw 156 glyphs. The first 76 are lowercase letters, digits, marks and capitals. The 80 newer ones include accented letters like é and ö, the Icelandic þ and ð, symbols like €, % and *, and a few fun ones like ♡ and 𝄞.
+You can draw 285 glyphs. The first 76 are lowercase letters, digits, marks and capitals. The 209 newer ones include accented letters like é and ö, the Icelandic þ and ð, the 32 Persian letters, alone and joined, with the Persian digits and marks, symbols like €, % and *, and a few fun ones like ♡ and 𝄞.
 
 The font comes out on 1 January 2027 under the SIL Open Font License, as a release of this repo. Watch the repo (Custom, Releases) to get it that day.
 
@@ -20,6 +20,7 @@ The font comes out on 1 January 2027 under the SIL Open Font License, as a relea
 6. [src/xheight.ts](src/xheight.ts) makes the round part of b d h k g p q y as tall as an o, and brings the stems of i and j up to the same line. People draw long stems and long tails, so set on the lines whole, a b's bowl came out smaller than an o.
 7. [src/ring.ts](src/ring.ts) closes the o, and O, Q, 0, 8 and the like. Some people draw an o joined up, with a tail in and a tail out. In the average, the tails pull its two ends apart, and it reads as a u.
 8. [src/foot.ts](src/foot.ts) stands the d and the u on their last leg, and the a. Some people end that leg straight down, some turn it up into a tail. In the average, it stops in the air, or the tail climbs halfway up the letter.
+9. [src/join.ts](src/join.ts) lays the joins of a Persian letter on the baseline: on its right at the end of a word, on its left at the start, on both sides in the middle. `fit` sets a letter by its ink, so a low dot or a long tail moved the join, and two neighbours didn't meet.
 
 People draw some letters with a different number of lines: a t in one line or two. Others use the same number of lines but different parts: a Y as a V and a stem, or as one arm and a long line. Some use the same lines and draw them another way: a two-storey a among one-storey ones, a d begun at the top of its stem instead of round its bowl. A drawing that stays far from the crowd's once lined up counts as drawn another way. Those can't be lined up with each other, so the letter follows the way most people drew it lately. If about four people in a row draw it another way, that way takes over.
 

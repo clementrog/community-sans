@@ -9,6 +9,7 @@ import { addDrawing, fade, meanLetter } from "../src/mean.ts";
 import { fit } from "../src/shape.ts";
 import { closeRings } from "../src/ring.ts";
 import { standFoot } from "../src/foot.ts";
+import { layJoins } from "../src/join.ts";
 import { toXHeight } from "../src/xheight.ts";
 import { toCurve } from "../src/paths.ts";
 import { GLYPHS, validateStrokes } from "../src/drawing.ts";
@@ -16,10 +17,15 @@ const cache = new URL("drawings.json", import.meta.url);
 
 // A cache from before a glyph was added lacks it: fetch everything again.
 let letters = existsSync(cache) ? JSON.parse(readFileSync(cache, "utf8")) : null;
-if (!letters || GLYPHS.some((glyph) => !letters[glyph])) {
+if (!letters || GLYPHS.some((glyph) => !(glyph in letters))) {
   letters = {};
   for (const glyph of GLYPHS) {
     const res = await fetch(`https://communitysans.com/api/font/letter?l=${encodeURIComponent(glyph)}`);
+    // The site may not ask for a glyph yet: it has no drawings to show.
+    if (res.status === 400) {
+      letters[glyph] = null;
+      continue;
+    }
     if (!res.ok) throw new Error(`${glyph}: ${res.status}`);
     const { paths, count, samples } = await res.json();
     letters[glyph] = { live: paths, count, drawings: samples };
@@ -37,12 +43,12 @@ function average(glyph, drawings) {
     fade(groups);
     addDrawing(groups, fit(glyph, strokes.map((s) => s.map(([x, y]) => [x, y]))));
   }
-  return standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups)))));
+  return layJoins(glyph, standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups))))));
 }
 
 const tile = (lines) =>
   `<svg viewBox="0 70 346 260"><path d="${toCurve(lines)}"/></svg>`;
-const rows = GLYPHS.map((g) => `<div><b>${g.replace("&", "&amp;").replace('"', "&quot;")}</b>${tile(letters[g].live)}${tile(average(g, letters[g].drawings))}</div>`);
+const rows = GLYPHS.filter((g) => letters[g]).map((g) => `<div><b>${g.replace("&", "&amp;").replace('"', "&quot;")}</b>${tile(letters[g].live)}${tile(average(g, letters[g].drawings))}</div>`);
 writeFileSync(
   new URL("out.html", import.meta.url),
   `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

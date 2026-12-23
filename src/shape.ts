@@ -69,6 +69,24 @@ heights("~", 190, 222);
 heights("=", 180, 220);
 heights("∞", 158, 242);
 heights("𝄞", 86, 304);
+// Persian letters, alone and at the end of a word. A start or middle form stays on the baseline, but for dots below.
+heights("اطظکگﺎﻂﻆﮏﮓ", 96, BASELINE);
+heights("لﻞ", 96, 304);
+heights("تثفذﺖﺚﻒﺬ", 112, BASELINE);
+heights("بپﺐﭗ", 176, 300);
+heights("رﺮ", 180, 300);
+heights("مﻢ", 190, 304);
+heights("زنﺰﻦ", X_LINE, 300);
+heights("ژﮋ", 112, 300);
+heights("جچحسصعویﺞﭻﺢﺲﺺﻊﻮﯽ", X_LINE, 304);
+heights("خشضغقﺦﺶﺾﻎﻖ", 112, 304);
+heights("ﻃﻄﻇﻈﮐﮑﮔﮕﻟﻠﻻﻼ", 96, BASELINE);
+heights("ﺗﺘﺛﺜﻓﻔﻗﻘﺧﺨﺷﺸﺿﻀﻏﻐ", 112, BASELINE);
+heights("ﺑﺒﭘﭙﯾﯿ", 176, 300);
+heights("ﺟﺠﭼﭽ", X_LINE, 300);
+heights("۱۲۳۴۶۷۸۹؟", DIGIT_TOP, BASELINE);
+heights("۵", X_LINE, BASELINE);
+heights("؛", 160, BASELINE);
 
 /** Marks too small to take a height: they are moved, never scaled. */
 const PLACES: Record<string, readonly ["top" | "middle" | "bottom", number]> = {
@@ -79,10 +97,12 @@ const PLACES: Record<string, readonly ["top" | "middle" | "bottom", number]> = {
   "-": ["middle", 206],
   "`": ["top", DIGIT_TOP],
   _: ["middle", 282],
+  "۰": ["middle", 202],
+  "،": ["bottom", BASELINE],
 };
 
 /** Glyphs with a line that may close on itself: a small gap there is closed. An e or a c is never closed. */
-const RINGS = new Set("abdgopq0689BDOPQRà%∞☺☮☃äöåøáó☂♞☠âôãõòØÅÖ✂♛✈☄þÞðÐ");
+const RINGS = new Set("abdgopq0689BDOPQRà%∞☺☮☃äöåøáó☂♞☠âôãõòØÅÖ✂♛✈☄þÞðÐه۵صضطظمفقوﻪﺺﺾﻂﻆﻢﻒﻖﻮﻫﻬﺻﺼﺿﻀﻃﻄﻇﻈﻣﻤﻓﻔﻗﻘﻌﻻﻼ");
 
 const bounds = (lines: Line[]) => {
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
