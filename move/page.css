@@ -1,0 +1,85 @@
+/* The look of communitysans.com: panes, hairlines, black on grey. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("fonts/IBMPlexSans-latin.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fff;
+  --pane: #f5f5f5;
+  --box: #fff;
+  --ink: #0a0a0a;
+  --subtle: #737373;
+  --rule: #e5e5e5;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0a0a0a; --pane: #161616; --box: #0a0a0a; --ink: #fafafa; --subtle: #8b8b8b; --rule: #303030; }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 15px/22px "IBM Plex Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+header { display: flex; justify-content: space-between; height: 54px; margin-bottom: 6px; padding: 0 24px; align-items: center; border-radius: 20px; background: var(--pane); }
+header a { color: inherit; text-decoration: none; }
+.name { font-weight: 500; }
+.quiet { color: var(--subtle) !important; }
+
+main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 6px; }
+.pane { border-radius: 20px; background: var(--pane); }
+
+.stage { display: flex; flex-direction: column; gap: 16px; padding: 40px; }
+.box { width: min(100%, calc(100dvh - 260px)); min-width: 280px; margin: auto; aspect-ratio: 1; border-radius: 12px; background: var(--box); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04); overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; }
+.under { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+#what { margin: 0; overflow-wrap: anywhere; }
+#what span { color: var(--subtle); }
+
+.words { padding: 40px; }
+h1 { max-width: 460px; margin: 0 0 36px; font-size: 36px; line-height: 42px; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
+h1 span { color: var(--subtle); }
+label { display: block; margin: 0 0 8px; color: var(--subtle); }
+textarea, input { display: block; width: 100%; padding: 14px 16px; border: 0; border-radius: 12px; outline: 0; background: var(--box); color: var(--ink); font: 400 17px/26px "IBM Plex Sans", system-ui, sans-serif; resize: vertical; }
+textarea:focus-visible, input:focus-visible { box-shadow: inset 0 0 0 1px var(--ink); }
+textarea::placeholder { color: var(--subtle); opacity: 0.7; }
+#code { font: 400 13px/20px ui-monospace, "SF Mono", Menlo, monospace; white-space: pre; overflow: auto; }
+#error { min-height: 22px; margin: 8px 0 12px; color: var(--subtle); overflow-wrap: anywhere; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.words .buttons { margin: 12px 0 32px; }
+.words .send { margin: 12px 0 0; }
+button, .button { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--box); color: var(--ink); font: 500 16px/20px "IBM Plex Sans", system-ui, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: scale 150ms var(--out), opacity 150ms ease; -webkit-tap-highlight-color: transparent; }
+button:active, .button:active { scale: 0.97; }
+.dark { background: var(--ink); color: var(--paper); }
+button:disabled, .button[aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
+:is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The other moves, on the wall's hairlines. */
+#others { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-top: 6px; overflow: hidden; }
+#others button { display: block; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: 1px 0 0 var(--rule), 0 1px 0 var(--rule); text-align: left; scale: none; }
+#others canvas { aspect-ratio: 1; }
+#others span { display: block; padding: 0 16px 14px; overflow: hidden; color: var(--subtle); font: 400 15px/20px "IBM Plex Sans", system-ui, sans-serif; text-overflow: ellipsis; }
+#others [aria-current="true"] span { color: var(--ink); }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .stage, .words { padding: 16px; }
+  .words { padding-bottom: 24px; }
+  .box { width: 100%; }
+  .under { flex-wrap: wrap; }
+  #what { flex: 1 0 100%; }
+  header { padding: 0 16px; }
+  h1 { margin: 8px 0 24px; font-size: 28px; line-height: 32px; }
+  #others { grid-template-columns: repeat(2, 1fr); }
+  textarea, input, #code { font-size: 16px; } /* smaller, and an iPhone zooms in */
+}

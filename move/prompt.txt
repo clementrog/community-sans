@@ -1,0 +1,31 @@
+Write a short looping animation with the letters of Community Sans, a free font drawn by thousands of people. You get the letters as lines, and you return lines. That is all there is: no canvas, no HTML, no imports.
+
+My idea: {IDEA}
+
+Reply with one JavaScript file and nothing else, in this shape:
+
+{EXAMPLE}
+
+How it works
+- move(t) is called for each frame. t goes from 0 to 1, then starts again, so t = 1 must look the same as t = 0. Never use the time or Math.random().
+- seconds is the length of the loop, from 1 to 10. title is a few plain words, said with a smile.
+- The stage is a square of 1080 × 1080, y pointing down. Things may leave it and come back.
+- A line is { points: [[x, y], ...], width, ink }. width is in pixels, ink goes from 0 (invisible) to 1 (black). You can make lines of your own.
+- Everything is black lines on white. No colours, no fills.
+- At most 600 lines and 12,000 points in a frame.
+
+What you can use, already there
+- write(text, { x, y, size, align, gap }): the lines of a text, centred on x, standing on y. size is the height of a capital in pixels (lowercase letters are 0.75 of it). Each line has char (its letter) and at (the place of that letter in the text). i and j have 2 lines, the dot and the stem.
+- letter(lines, 0): the lines of the first letter of a text.
+- shift(lines, dx, dy), turn(lines, degrees, cx, cy), grow(lines, k, cx, cy): moved, turned, bigger. Without cx and cy, around their middle.
+- box(lines): { x, y, w, h, cx, cy }.
+- part(lines, k0, k1): only a part of each line. part(lines, 0, k) with k growing from 0 to 1 writes them like a pen.
+- mix(a, b, k): a line between line a and line b.
+- along(line, k): the point [x, y] at k along a line, from 0 to 1.
+- between(t, from, to): 0 until t reaches from, 1 after to. ease(k): slow, fast, slow. wave(t, times): from -1 to 1 and back, a whole number of times in the loop. mixed(a, b, k): a number between two. random(seed): from 0 to 1, always the same for the same seed.
+- The font has a to z, A to Z, 0 to 9, . , ' ! ? - & ( ) : ; " @ # % + = / * < > [ ] _ { } | ~ é è à ç ñ ü ß € $ £ and ♡ ∞ ☺ ☆ ♫ ☮ ☃ ☂ ♞ ☠ ✂ ♛ ✈ ☄.
+
+What makes a good one
+- One idea that is clear in a second, and a letter as the star.
+- Calm and precise, with no shaking. Any frame looks tidy when paused.
+- Big. The letters fill the stage.

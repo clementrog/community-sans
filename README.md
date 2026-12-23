@@ -9,7 +9,7 @@ A free font drawn by everyone.
 
 People draw one letter at a time, with a finger on their phone. Each letter of the font is the average of their drawings, and the newest ones count the most. So the font changes all day.
 
-**[Draw a letter](https://communitysans.com)** · [All the letters](https://communitysans.com/letters) · [Night after night](https://communitysans.com/history)
+**[Draw a letter](https://communitysans.com)** · [All the letters](https://communitysans.com/letters) · [Night after night](https://communitysans.com/history) · [Make them move](https://clementrog.github.io/community-sans/move/)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/letters-dark.svg">

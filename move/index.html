@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Make them move · Community Sans</title>
+    <meta name="description" content="A free font drawn by everyone. Now make its letters move." />
+    <meta property="og:title" content="You drew the letters. Now make them move." />
+    <meta property="og:description" content="A free font drawn by everyone. Now make its letters move." />
+    <meta property="og:image" content="https://clementrog.github.io/community-sans/move/card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="page.css" />
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="name" href="https://communitysans.com">Community Sans</a>
+      <a class="quiet" href="https://github.com/clementrog/community-sans">GitHub</a>
+    </header>
+
+    <main>
+      <section class="pane stage">
+        <div class="box"><canvas id="stage" width="1080" height="1080" role="img"></canvas></div>
+        <div class="under">
+          <p id="what"></p>
+          <div class="buttons">
+            <button id="film" type="button">Save the film</button>
+            <button id="link" type="button">Copy link</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane words">
+        <h1>You drew the letters. <span>Now make them move.</span></h1>
+
+        <label for="idea">Your idea</label>
+        <textarea id="idea" rows="2" maxlength="600" placeholder="the t falls in love with the x"></textarea>
+        <div class="buttons">
+          <a class="button dark" id="claude" target="_blank" rel="noopener">Ask Claude</a>
+          <a class="button" id="chatgpt" target="_blank" rel="noopener">Ask ChatGPT</a>
+          <button id="copy" type="button">Copy the prompt</button>
+        </div>
+
+        <label for="code">Paste the answer</label>
+        <textarea id="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <p id="error" role="status"></p>
+
+        <label for="name">Your name</label>
+        <input id="name" maxlength="40" autocomplete="nickname" />
+        <div class="buttons send">
+          <a class="button dark" id="post" target="_blank" rel="noopener">Post it</a>
+          <a class="button" id="send" target="_blank" rel="noopener">Send it on GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <nav id="others" class="pane" aria-label="Moves"></nav>
+  </body>
+</html>

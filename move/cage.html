@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8" />
+<!-- Where a stranger's code runs. The page loads this file in a frame with sandbox="allow-scripts": no address of its
+     own, no storage, no network, nothing of the page. The code itself runs in a worker, which is stopped when it takes
+     too long. Only its answer leaves, and page.js checks it again. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:" />
+<script>
+  const LIMIT = 6000;
+  addEventListener("message", ({ data, source }) => {
+    if (source !== parent) return;
+    const { id, machine, code } = data;
+    const answer = (made) => {
+      clearTimeout(timer);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      parent.postMessage({ id, ...made }, "*");
+    };
+    const script = `${machine}
+      onmessage = ({ data }) => {
+        try { postMessage({ film: film(data) }); }
+        catch (error) { postMessage({ error: String(error?.message ?? error).slice(0, 300) }); }
+      };`;
+    const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
+    const worker = new Worker(url);
+    const timer = setTimeout(() => answer({ error: "This takes too long to make. Fewer lines, or fewer points, will do it." }), LIMIT);
+    worker.onmessage = ({ data }) => answer(data);
+    worker.onerror = (event) => answer({ error: String(event.message || "This code can't be read.").slice(0, 300) });
+    worker.postMessage(code);
+  });
+  parent.postMessage({ ready: true }, "*");
+</script>

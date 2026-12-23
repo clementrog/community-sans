@@ -6,6 +6,7 @@
   "engines": { "node": ">=23.6" },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
-    "try": "node try/compare.mjs"
+    "try": "node try/compare.mjs",
+    "move": "node move/run.mjs"
   }
 }
