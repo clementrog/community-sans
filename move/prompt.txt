@@ -8,7 +8,7 @@ Reply with one JavaScript file and nothing else, in this shape:
 
 How it works
 - move(t) is called for each frame. t goes from 0 to 1, then starts again, so t = 1 must look the same as t = 0. Never use the time or Math.random().
-- seconds is the length of the loop, from 1 to 10. title is a few plain words, said with a smile.
+- seconds is the length of the loop, from 1 to 10. title is a few plain words, said with a smile, in the language of my idea.
 - The stage is a square of 1080 × 1080, y pointing down. Things may leave it and come back.
 - A line is { points: [[x, y], ...], width, ink }. width is in pixels, ink goes from 0 (invisible) to 1 (black). You can make lines of your own.
 - Everything is black lines on white. No colours, no fills.

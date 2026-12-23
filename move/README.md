@@ -14,6 +14,10 @@ To see any pull request play, open `https://communitysans.com/move#pr=` with its
 
 The name you type becomes part of the file, which is public and under the repository's MIT license. The best ones join the page: their file goes in `moves/`, and its name in [`moves/list.json`](moves/list.json), which is the order of the page.
 
+## Fix a translation
+
+The page speaks English, French, German, Spanish and Italian. Every line is in [`words.js`](words.js), side by side. If one sounds wrong in your language, open a pull request.
+
 ## What a move is
 
 A function that gets the time and returns lines.

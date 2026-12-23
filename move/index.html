@@ -5,36 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' https://communitysans.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; base-uri 'self'; form-action 'none'" />
     <meta name="referrer" content="no-referrer" />
-    <title>Make them move · Community Sans</title>
+    <title>Community Sans, make them move</title>
     <meta name="description" content="A free font drawn by everyone. Now make its letters move." />
-    <meta property="og:title" content="You drew the letters. Now make them move." />
+    <!-- What a link to the page shows. For a saved loop, the site puts its own picture and name here. -->
+    <meta property="og:title" content="Community Sans, make them move" />
     <meta property="og:description" content="A free font drawn by everyone. Now make its letters move." />
-    <meta property="og:image" content="https://communitysans.com/font/move/card.png" />
+    <meta property="og:image" content="https://communitysans.com/font/move/push-ups.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The letter H doing push-ups, and “now make them move”." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://communitysans.com/move" />
+    <link rel="icon" href="/font/icon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="/font/icon1.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/font/apple-icon.png" sizes="180x180" />
     <link rel="preload" href="https://communitysans.com/font/community-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="page.css" />
+    <script src="words.js"></script>
     <script type="module" src="page.js"></script>
   </head>
   <body data-step="1">
     <header>
       <a class="name" href="https://communitysans.com">Community Sans</a>
       <button class="lines" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
-      <!-- The site's own menu, in English like this page. -->
+      <!-- The site's own menu. -->
       <div id="menu" popover>
         <div class="bar">
           <span class="name">Community Sans</span>
           <button class="lines" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
         </div>
-        <nav>
-          <a class="wide" href="https://communitysans.com/">Every drawing</a>
-          <a href="https://communitysans.com/letters">All letters</a>
-          <a href="https://communitysans.com/history">History</a>
-          <a href="https://communitysans.com/contributors">Contributors</a>
-          <a href="https://communitysans.com/move" aria-current="page">Make letters move <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></a>
-          <a href="https://communitysans.com/manifesto">Builder notes</a>
-        </nav>
+        <div class="rows">
+          <nav>
+            <a class="wide" href="https://communitysans.com/"><span>Drawings</span></a>
+            <a href="https://communitysans.com/letters"><span>All letters</span></a>
+            <a href="https://communitysans.com/history"><span>History</span></a>
+            <a href="https://communitysans.com/contributors"><span>Contributors</span></a>
+            <a href="https://communitysans.com/move" aria-current="page"><span>Make letters move</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></a>
+            <a href="https://communitysans.com/manifesto"><span>Builder notes</span></a>
+          </nav>
+          <p aria-hidden="true">Language</p>
+          <div class="languages" role="group" aria-label="Language">
+            <button type="button" lang="en"><span>English</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></button>
+            <button type="button" lang="fr"><span>Français</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></button>
+            <button type="button" lang="de"><span>Deutsch</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></button>
+            <button type="button" lang="es"><span>Español</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></button>
+            <button type="button" lang="it"><span>Italiano</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></button>
+          </div>
+        </div>
         <div class="foot">
+          <button id="language" type="button" aria-expanded="false"><span><span>English</span><span>Français</span><span>Deutsch</span><span>Español</span><span>Italiano</span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" /></svg></button>
           <a href="https://github.com/clementrog/community-sans" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></a>
           <a href="https://x.com/clementrog" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg></a>
         </div>
