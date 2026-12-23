@@ -8,6 +8,7 @@
 6. [src/xheight.ts](../src/xheight.ts) makes the round part of b d h k g p q y as tall as an o, and brings the stems of i and j up to the same line. People draw long stems and long tails, so set on the lines whole, a b's bowl came out smaller than an o.
 7. [src/ring.ts](../src/ring.ts) closes the o, and O, Q, 0, 8 and the like. Some people draw an o joined up, with a tail in and a tail out. In the average, the tails pull its two ends apart, and it reads as a u.
 8. [src/foot.ts](../src/foot.ts) stands the d and the u on their last leg, and the a. Some people end that leg straight down, some turn it up into a tail. In the average, it stops in the air, or the tail climbs halfway up the letter.
+9. [src/bowl.ts](../src/bowl.ts) joins the stem and the bowl of the b. Most people go down the stem, back up it, and round, and they turn back at different heights. In the average, the stem stops in the air and the bowl ends short of it.
 
 People draw some letters with a different number of lines: a t in one line or two. Others use the same number of lines but different parts: a Y as a V and a stem, or as one arm and a long line. Some use the same lines and draw them another way: a two-storey a among one-storey ones, a d begun at the top of its stem instead of round its bowl. A drawing that stays far from the crowd's once lined up counts as drawn another way. Those can't be lined up with each other, so the letter follows the way most people drew it lately. If about four people in a row draw it another way, that way takes over.
 
