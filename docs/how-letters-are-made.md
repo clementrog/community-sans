@@ -1,0 +1,14 @@
+# How a letter is made
+
+1. You draw one glyph in a box, with a finger or a pen. `validateStrokes` in [src/drawing.ts](../src/drawing.ts) refuses what no drawing holds (more than 40 lines or 2,000 points, a point well outside the box). The drawing is stored as you made it and never changed.
+2. A small image model on the site checks that you drew the glyph you were asked for, and keeps scribbles, words and rude drawings out of the average. It learnt from the drawings people sent. The model is not in this repo.
+3. `fit` in [src/shape.ts](../src/shape.ts) scales it evenly and sets it on the lines, like every other letter.
+4. [src/field.ts](../src/field.ts) turns it into a distance grid and compares it with the crowd's. A drawing far from everyone else (a scribble, the wrong letter) stays out of the average.
+5. [src/mean.ts](../src/mean.ts) makes the letter, point by point. Each drawing's lines are cut into 96 points, lined up with the crowd's (same order, same direction, same start on an o), each point paired with the crowd's matching point, and averaged. Before a drawing joins, the ones already in count 20% less (`PULL`). The letter is mostly the last few hands. Nothing smooths the result, so it keeps the crowd's wobble.
+6. [src/xheight.ts](../src/xheight.ts) makes the round part of b d h k g p q y as tall as an o, and brings the stems of i and j up to the same line. People draw long stems and long tails, so set on the lines whole, a b's bowl came out smaller than an o.
+7. [src/ring.ts](../src/ring.ts) closes the o, and O, Q, 0, 8 and the like. Some people draw an o joined up, with a tail in and a tail out. In the average, the tails pull its two ends apart, and it reads as a u.
+8. [src/foot.ts](../src/foot.ts) stands the d and the u on their last leg, and the a. Some people end that leg straight down, some turn it up into a tail. In the average, it stops in the air, or the tail climbs halfway up the letter.
+
+People draw some letters with a different number of lines: a t in one line or two. Others use the same number of lines but different parts: a Y as a V and a stem, or as one arm and a long line. Some use the same lines and draw them another way: a two-storey a among one-storey ones, a d begun at the top of its stem instead of round its bowl. A drawing that stays far from the crowd's once lined up counts as drawn another way. Those can't be lined up with each other, so the letter follows the way most people drew it lately. If about four people in a row draw it another way, that way takes over.
+
+A drawing kept out by the model or by the distance grid is stored, but it never joins the average, so its way can't take over. Some ways are kept out on purpose. A z drawn like a 3 shares its top with an ordinary z, so the two mostly end up averaged together, and once enough people draw it, the letter is neither.

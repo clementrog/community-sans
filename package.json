@@ -5,7 +5,7 @@
   "description": "A free typeface, drawn by everyone who joins.",
   "engines": { "node": ">=23.6" },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.mjs\"",
     "try": "node try/compare.mjs"
   }
 }

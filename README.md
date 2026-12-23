@@ -1,57 +1,57 @@
 # Community Sans
 
-A free typeface, drawn by everyone who joins.
+A free font drawn by everyone.
 
-![A snapshot of the first 76 characters of Community Sans](images/letters.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.svg">
+  <img alt="A large letter e. One after another, people write their own e over it in a thin line, and each time it moves a little toward theirs." src="images/hero.svg" width="100%">
+</picture>
 
-Draw a letter on your phone at [communitysans.com](https://communitysans.com). Each letter is an average of people's drawings. Every new drawing pulls its letter 20% closer, so the font keeps moving and the latest drawings count most.
+People draw one letter at a time, with a finger on their phone. Each letter of the font is the average of their drawings, and the newest ones count the most. So the font changes all day.
 
-You can draw 156 glyphs. The first 76 are lowercase letters, digits, marks and capitals. The 80 newer ones include accented letters like é and ö, the Icelandic þ and ð, symbols like €, % and *, and a few fun ones like ♡ and 𝄞.
+**[Draw a letter](https://communitysans.com)** · [All the letters](https://communitysans.com/letters) · [Night after night](https://communitysans.com/history)
 
-The font comes out on 1 January 2027 under the SIL Open Font License, as a release of this repo. Watch the repo (Custom, Releases) to get it that day.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/letters-dark.svg">
+  <img alt="Every character people draw for Community Sans: capitals, lowercase, digits, marks, accented letters, signs and small pictures." src="images/letters.svg" width="100%">
+</picture>
+
+Version 1.0 comes out on 1 January 2027, free for any use. To get it that day, watch this repo (Watch, Custom, Releases).
 
 ## How a letter is made
 
-1. You draw one glyph in a box, with a finger or a pen. `validateStrokes` in [src/drawing.ts](src/drawing.ts) refuses what no drawing holds (more than 40 lines or 2,000 points, a point outside the box). The drawing is stored as you made it and never changed.
-2. A small image model on the site checks that you drew the glyph you were asked for. It was trained on the drawings people sent and gives each glyph it has learnt a score, and one more for junk: scribbles, words and rude drawings. A drawing that scores under 5% for its own letter, or that is more likely junk than not, stays out of the average. Someone who sends clear junk three times in a day is left out for the rest of that day. The model is not in this repo. A glyph added since it was last trained is only checked for junk, and by the distance grid in step 4, until the model is trained again.
-3. `fit` in [src/shape.ts](src/shape.ts) scales it evenly and sets it on the lines, like every other letter.
-4. [src/field.ts](src/field.ts) turns it into a distance grid and compares it with the crowd's. A drawing far from everyone else (a scribble, the wrong letter) stays out of the average.
-5. [src/mean.ts](src/mean.ts) makes the letter, point by point. Each drawing's lines are cut into 96 points, lined up with the crowd's (same order, same direction, same start on an o), each point paired with the crowd's matching point, and averaged. Before a drawing joins, the ones already in count 20% less (`PULL`). So your drawing pulls the letter a fifth of the way toward what you drew, whether it's the 10th or the 100,000th. The letter is mostly the last few hands. Nothing smooths the result, so it keeps the crowd's wobble.
-6. [src/xheight.ts](src/xheight.ts) makes the round part of b d h k g p q y as tall as an o, and brings the stems of i and j up to the same line. People draw long stems and long tails, so set on the lines whole, a b's bowl came out smaller than an o.
-7. [src/ring.ts](src/ring.ts) closes the o, and O, Q, 0, 8 and the like. Some people draw an o joined up, with a tail in and a tail out. In the average, the tails pull its two ends apart, and it reads as a u.
-8. [src/foot.ts](src/foot.ts) stands the d and the u on their last leg, and the a. Some people end that leg straight down, some turn it up into a tail. In the average, it stops in the air, or the tail climbs halfway up the letter.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/how-dark.svg">
+  <img alt="Three steps. One person's S in a thin line, the same S among other people's, and the thick S they make together." src="images/how.svg" width="100%">
+</picture>
 
-People draw some letters with a different number of lines: a t in one line or two. Others use the same number of lines but different parts: a Y as a V and a stem, or as one arm and a long line. Some use the same lines and draw them another way: a two-storey a among one-storey ones, a d begun at the top of its stem instead of round its bowl. A drawing that stays far from the crowd's once lined up counts as drawn another way. Those can't be lined up with each other, so the letter follows the way most people drew it lately. If about four people in a row draw it another way, that way takes over.
+1. **You draw it.** The drawing is kept as you made it.
+2. **It is compared with the others.** A scribble or another letter stays out.
+3. **It is lined up with them.** Your lines are cut into points, and each point finds its match in the crowd's.
+4. **The letter is made again.** The newest drawings count the most. Nothing smooths it, so it keeps the wobble.
 
-A drawing kept out by the model or by the distance grid is stored, but it never joins the average, so its way can't take over. Some ways are kept out on purpose. A z drawn like a 3 shares its top with an ordinary z, so the two mostly end up averaged together, and once enough people draw it, the letter is neither.
-
-![The first 76 characters, one person's drawing after another](images/crowd.svg)
-
-A snapshot of the first 76 characters, each with its 24 latest drawings at the time.
-
-![The same snapshot of the first 76 characters, with the drawings stacked](images/crowd.png)
-
-The same drawings, stacked.
+No AI draws the letters. [The whole method](docs/how-letters-are-made.md) covers the hard cases, such as a t drawn in one line or two.
 
 ## Try your own averaging
 
 You need Node 23.6 or later, and nothing to install.
 
 ```sh
-npm run try    # writes try/out.html: the live letters next to yours
-npm test
+npm run try
 ```
 
-`try` fetches the 24 latest drawings of each letter from the site (the same ones the page shows), averages them in order with `src/mean.ts` using the same pull, and writes a page with the live letter and yours side by side. Unchanged, the two match closely. Change `src/mean.ts`, run it again, compare. If you average your own drawings, check them with `validateStrokes` first, as the site does: the averaging trusts what it is given.
+It fetches the latest drawings of each letter, averages them with [src/mean.ts](src/mean.ts), and writes `try/out.html`: the live letters next to yours. Change the averaging, run it again, compare. It keeps the drawings it fetched in `try/drawings.json`: delete that file to get new ones. `npm test` runs the tests.
 
-## Ideas welcome
+## Contribute
 
-Ideas on the averaging or on the website are welcome in [Discussions](../../discussions). For the averaging, a pull request with a before and after from `npm run try` is the easiest to judge. Not everything will go in: the bar is that the letters read better and still look like the crowd drew them.
+- **Draw.** It is the best way in, and it takes 10 seconds: [communitysans.com](https://communitysans.com)
+- **Improve the averaging.** Open a pull request with a before and after from `npm run try`. A change goes in when the letters read better and still look like the crowd drew them.
+- **Have an idea** for the font or the site? Tell us in [Discussions](../../discussions).
 
-The website itself lives in another repo. The files in `src/` are the ones it runs to make the font.
+The website lives in another repo. It runs the files in `src/` to make the font.
 
 ## License
 
-Code: [MIT](LICENSE). The font: SIL Open Font License 1.1, from 1 January 2027.
+The code is under the [MIT license](LICENSE). The font will be under the SIL Open Font License 1.1.
 
-Made by [Clément Rog](https://clementrog.com).
+Started by [Clément Rog](https://clementrog.com).
