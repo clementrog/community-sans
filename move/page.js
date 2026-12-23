@@ -162,7 +162,9 @@ function step(n) {
   document.body.dataset.step = n;
   steps.forEach((one, i) => (i === n - 1 ? one.setAttribute("aria-current", "step") : one.removeAttribute("aria-current")));
 }
-heads.forEach((head, i) => (head.onclick = () => step(i + 1)));
+heads.forEach((head, i) => (head.onclick = () => (i === 2 ? showMine() : step(i + 1))));
+/** Step 3 is only ever about the loop that just played: another answer closes it. */
+const closeSaving = () => (heads[2].disabled = true);
 
 function say(button, words) {
   button.dataset.words ??= button.textContent;
@@ -229,12 +231,14 @@ addEventListener("focus", () => {
 // 2. Its answer, played.
 
 $("code").oninput = () => {
+  closeSaving();
   $("play").disabled = !$("code").value.trim();
   $("trouble").textContent = "";
 };
 $("play").onclick = async () => {
   const code = clean($("code").value);
-  $("play").disabled = true;
+  closeSaving();
+  $("play").disabled = $("code").readOnly = true;
   $("trouble").textContent = "";
   try {
     mine = { code, film: await make(code) };
@@ -242,7 +246,7 @@ $("play").onclick = async () => {
     $("trouble").textContent = /\bexport\s+default\b/.test(code) ? `It doesn't play. Send this to the AI, and paste its new answer: ${error.message}` : "This isn't the answer. Copy everything the AI wrote back.";
     return;
   } finally {
-    $("play").disabled = false;
+    $("play").disabled = $("code").readOnly = false;
   }
   mine.film.by ||= $("name").value.trim(); // typed for the loop before
   filmed = null;
@@ -250,13 +254,14 @@ $("play").onclick = async () => {
   $("name").value = mine.film.by;
   $("unsaved").hidden = false;
   $("saved").hidden = true;
+  $("refused").textContent = promise;
   heads[2].disabled = false;
-  step(3);
-  heads[2].focus({ preventScroll: true }); // the button just pressed is gone
   showMine();
+  heads[2].focus({ preventScroll: true }); // the button just pressed is gone
 };
 
 function showMine() {
+  if (!heads[2].disabled) step(3);
   address(mine.id && `/${mine.id}`);
   stage(mine);
   turnOver();
@@ -269,34 +274,29 @@ $("name").oninput = () => {
   mine.film.by = $("name").value.trim();
   if (now === mine) caption($("what"), mine.film);
 };
-/** The name is a line of the code, so it goes wherever the loop goes. */
-function signed(code, name) {
-  const bare = code.replace(/^export\s+const\s+by\s*=.*\n?/m, "");
-  const line = name && `export const by = ${JSON.stringify(name)};\n`;
-  return /^export\s+const\s+title\s*=.*\n/m.test(bare) ? bare.replace(/^export\s+const\s+title\s*=.*\n/m, (title) => title + line) : line + bare;
-}
+const promise = $("refused").textContent;
 $("save").onclick = async () => {
   const made = mine;
-  const code = signed(made.code, made.film.by);
   $("save").disabled = $("name").disabled = true;
-  const answer = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(15_000) })
+  const answer = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: made.code, by: made.film.by }), signal: AbortSignal.timeout(15_000) })
     .then((res) => res.json())
     .catch(() => null);
   $("save").disabled = $("name").disabled = false;
   if (mine !== made) return;
   if (!answer?.id) return void ($("refused").textContent = answer?.error ?? "Not saved. Try again.");
-  Object.assign(made, { code, id: answer.id });
+  made.id = answer.id;
   const link = `${location.origin}${home}/${made.id}`;
   $("address").value = link.replace(/^https?:\/\//, "");
   $("link").onclick = async () => say($("link"), (await copy(link)) ? "Copied" : "Can't copy");
   $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${made.film.title ? `${quoted(made.film.title)}, ` : ""}with letters drawn by everyone. @clementrog @community_sans`, url: link })}`;
   $("unsaved").hidden = true;
   $("saved").hidden = false;
-  heads[2].focus({ preventScroll: true });
   try {
     sessionStorage.removeItem("move-idea");
   } catch {}
+  if (heads[2].disabled) return; // busy with another answer by now
   showMine();
+  heads[2].focus({ preventScroll: true });
 };
 
 $("address").onfocus = () => $("address").select();
@@ -304,6 +304,7 @@ $("address").onfocus = () => $("address").select();
 $("again").onclick = () => {
   $("idea").value = $("code").value = "";
   $("play").disabled = true;
+  closeSaving();
   asking();
   step(1);
   $("idea").focus();
@@ -370,6 +371,7 @@ function tile(name, move) {
   button.append(canvas, document.createElement("span"));
   caption(button.lastChild, { ...move.film, title: move.film.title || name });
   button.onclick = () => {
+    if (document.body.dataset.step === "3") step(1); // which is about another loop
     address(`#${name}`);
     stage(move);
     toTop();
@@ -420,12 +422,12 @@ async function movesOf({ number, head }) {
   return Promise.all(names.map(async ({ filename }) => ({ name: `pr=${number}`, code: await text(`https://raw.githubusercontent.com/${head.repo.full_name}/${head.sha}/${filename}`) })));
 }
 
-/** The code the address leads to, when it isn't one of ours. */
+/** The loop the address leads to, as { code, by }, when it isn't one of ours. Only a saved one has its name apart. */
 async function lead(hash) {
   const broken = () => Promise.reject(new Error("This link is broken."));
-  if (hash.startsWith("code=")) return unpack(hash.slice(5)).catch(broken);
-  if (/^pr=\d+$/.test(hash)) return (await movesOf(await github(`pulls/${hash.slice(3)}`)))[0]?.code ?? Promise.reject(new Error("No move in this pull request."));
-  if (linked && !hash) return text(`/api/font/loops?id=${linked}`).then((answer) => JSON.parse(answer).code).catch(broken);
+  if (hash.startsWith("code=")) return unpack(hash.slice(5)).then((code) => ({ code }), broken);
+  if (/^pr=\d+$/.test(hash)) return (await movesOf(await github(`pulls/${hash.slice(3)}`)))[0] ?? Promise.reject(new Error("No move in this pull request."));
+  if (linked && !hash) return text(`/api/font/loops?id=${linked}`).then(JSON.parse).catch(broken);
 }
 
 async function open() {
@@ -435,8 +437,9 @@ async function open() {
   try {
     const hash = decodeURIComponent(location.hash.slice(1));
     move = ours.get(hash);
-    const code = move ? "" : await lead(hash);
-    if (code) move = { code: clean(code), film: await make(clean(code)) };
+    const { code, by } = (!move && (await lead(hash))) || {};
+    if (code) move = { code, film: await make(code) };
+    if (by !== undefined) move.film.by = by;
   } catch (error) {
     wrong = `${error instanceof URIError ? "This link is broken." : error.message} Here is one of ours.`;
   }
