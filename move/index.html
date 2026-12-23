@@ -21,41 +21,47 @@
     </header>
 
     <main>
-      <section class="pane stage">
+      <section class="stage">
         <div class="box"><canvas id="stage" width="1080" height="1080" role="img"></canvas></div>
-        <div class="under">
-          <p id="what"></p>
-          <div class="buttons">
-            <button id="film" type="button">Save the film</button>
-            <button id="link" type="button">Copy link</button>
-          </div>
-        </div>
+        <p id="what"></p>
       </section>
 
-      <section class="pane words">
+      <section class="words">
         <h1>You drew the letters. <span>Now make them move.</span></h1>
+        <p class="about">Community Sans is a free font drawn by everyone. Think of something its letters could do, and an AI turns it into a short loop. You don't need to code.</p>
 
-        <label for="idea">Your idea</label>
+        <h2><span>1</span> <label for="idea">Write your idea</label></h2>
         <textarea id="idea" rows="2" maxlength="600" placeholder="the t falls in love with the x"></textarea>
         <div class="buttons">
           <a class="button dark" id="claude" target="_blank" rel="noopener">Ask Claude</a>
           <a class="button" id="chatgpt" target="_blank" rel="noopener">Ask ChatGPT</a>
-          <button id="copy" type="button">Copy the prompt</button>
         </div>
+        <p class="quiet">Another AI? <button class="link" id="copy" type="button">Copy the message</button></p>
 
-        <label for="code">Paste the answer</label>
-        <textarea id="code" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-        <p id="error" role="status"></p>
+        <h2><span>2</span> <label for="code">Come back and paste the answer</label></h2>
+        <textarea id="code" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Everything the AI wrote back"></textarea>
+        <p class="quiet" id="error" role="status"></p>
+      </section>
 
-        <label for="name">Your name</label>
-        <input id="name" maxlength="40" autocomplete="nickname" />
-        <div class="buttons send">
-          <a class="button dark" id="post" target="_blank" rel="noopener">Post it</a>
-          <a class="button" id="send" target="_blank" rel="noopener">Send it on GitHub</a>
+      <section class="share">
+        <h2><span>3</span> Share it</h2>
+        <p class="quiet later">Post it on X, or suggest it for this page.</p>
+        <div class="made">
+          <label class="quiet" for="name">Your name</label>
+          <input id="name" maxlength="40" autocomplete="nickname" />
+          <div class="buttons">
+            <a class="button dark" id="post" target="_blank" rel="noopener">Post it on X</a>
+            <a class="button" id="send" target="_blank" rel="noopener">Suggest it for this page</a>
+          </div>
+          <p class="quiet">Suggesting opens GitHub. You need a free account.</p>
+          <p class="also"><button class="link" id="film" type="button">Save the film</button> <button class="link" id="link" type="button">Copy the link</button></p>
         </div>
       </section>
     </main>
 
-    <nav id="others" class="pane" aria-label="Moves"></nav>
+    <nav aria-labelledby="more">
+      <h2 id="more">Loops so far</h2>
+      <div id="others"></div>
+    </nav>
   </body>
 </html>

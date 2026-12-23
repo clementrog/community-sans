@@ -33,53 +33,73 @@ body {
 header { display: flex; justify-content: space-between; height: 54px; margin-bottom: 6px; padding: 0 24px; align-items: center; border-radius: 20px; background: var(--pane); }
 header a { color: inherit; text-decoration: none; }
 .name { font-weight: 500; }
-.quiet { color: var(--subtle) !important; }
+header .quiet, .quiet { color: var(--subtle); }
 
-main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 6px; }
-.pane { border-radius: 20px; background: var(--pane); }
+/* Two panes. The right one is made of two parts, so that a phone can put "Share it" right under a loop just made. */
+main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 6px; }
+main > *, nav { background: var(--pane); }
+.stage { grid-row: 1 / 3; display: flex; flex-direction: column; gap: 16px; padding: 40px; border-radius: 20px; }
+.words { padding: 40px 40px 0; border-radius: 20px 20px 0 0; }
+.share { padding: 32px 40px 40px; border-radius: 0 0 20px 20px; }
 
-.stage { display: flex; flex-direction: column; gap: 16px; padding: 40px; }
-.box { width: min(100%, calc(100dvh - 260px)); min-width: 280px; margin: auto; aspect-ratio: 1; border-radius: 12px; background: var(--box); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04); overflow: hidden; }
-canvas { display: block; width: 100%; height: 100%; }
-.under { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
-#what { margin: 0; overflow-wrap: anywhere; }
+.box { width: min(100%, calc(100dvh - 220px)); min-width: 280px; margin: 0 auto; aspect-ratio: 1; border-radius: 12px; background: var(--box); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04); overflow: hidden; }
+canvas { display: block; width: 100%; aspect-ratio: 1; }
+#what { min-height: 22px; margin: 0; text-align: center; overflow-wrap: anywhere; }
 #what span { color: var(--subtle); }
 
-.words { padding: 40px; }
-h1 { max-width: 460px; margin: 0 0 36px; font-size: 36px; line-height: 42px; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { max-width: 460px; margin: 0; font-size: 36px; line-height: 42px; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
 h1 span { color: var(--subtle); }
-label { display: block; margin: 0 0 8px; color: var(--subtle); }
+.about { max-width: 480px; margin: 16px 0 0; font-size: 17px; line-height: 26px; text-wrap: pretty; }
+h2 { margin: 0 0 12px; font-size: 17px; line-height: 26px; font-weight: 500; }
+.words h2 { margin-top: 32px; }
+h2 span { display: inline-block; min-width: 20px; color: var(--subtle); }
+p.quiet { margin: 12px 0 0; }
+#error { overflow-wrap: anywhere; }
+#error:empty { margin: 0; }
+
 textarea, input { display: block; width: 100%; padding: 14px 16px; border: 0; border-radius: 12px; outline: 0; background: var(--box); color: var(--ink); font: 400 17px/26px "IBM Plex Sans", system-ui, sans-serif; resize: vertical; }
-textarea:focus-visible, input:focus-visible { box-shadow: inset 0 0 0 1px var(--ink); }
-textarea::placeholder { color: var(--subtle); opacity: 0.7; }
-#code { font: 400 13px/20px ui-monospace, "SF Mono", Menlo, monospace; white-space: pre; overflow: auto; }
-#error { min-height: 22px; margin: 8px 0 12px; color: var(--subtle); overflow-wrap: anywhere; }
+textarea:focus-visible, input:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 12%, transparent); }
+textarea::placeholder { color: var(--subtle); opacity: 0.8; }
 
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.words .buttons { margin: 12px 0 32px; }
-.words .send { margin: 12px 0 0; }
-button, .button { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--box); color: var(--ink); font: 500 16px/20px "IBM Plex Sans", system-ui, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: scale 150ms var(--out), opacity 150ms ease; -webkit-tap-highlight-color: transparent; }
-button:active, .button:active { scale: 0.97; }
+.share .later { margin: 0; }
+.made { display: none; }
+[data-made] .made { display: block; }
+[data-made] .later { display: none; }
+.made label { display: block; margin: 0 0 8px; }
+.also { display: flex; gap: 24px; margin: 12px 0 0; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button, .button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.button { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: var(--box); color: var(--ink); font: 500 16px/20px "IBM Plex Sans", system-ui, sans-serif; text-decoration: none; white-space: nowrap; transition: scale 150ms var(--out), opacity 150ms ease; }
+.button:active { scale: 0.97; }
 .dark { background: var(--ink); color: var(--paper); }
-button:disabled, .button[aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
-:is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.link { position: relative; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-decoration-color: var(--subtle); text-underline-offset: 3px; transition: opacity 150ms ease; }
+.link::after { content: ""; position: absolute; inset: -11px -8px; } /* a finger needs 44 pixels */
+:disabled, [aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
+:is(a, button):focus-visible { outline: 0; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 20%, transparent); }
 
-/* The other moves, on the wall's hairlines. */
-#others { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-top: 6px; overflow: hidden; }
-#others button { display: block; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: 1px 0 0 var(--rule), 0 1px 0 var(--rule); text-align: left; scale: none; }
-#others canvas { aspect-ratio: 1; }
-#others span { display: block; padding: 0 16px 14px; overflow: hidden; color: var(--subtle); font: 400 15px/20px "IBM Plex Sans", system-ui, sans-serif; text-overflow: ellipsis; }
+/* The other loops, on the wall's hairlines. */
+nav { margin-top: 6px; border-radius: 20px; overflow: hidden; }
+nav h2 { margin: 0; padding: 20px 24px 16px; }
+#others { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+#others button { padding: 0 0 16px; border: 0; background: none; box-shadow: 1px 0 0 var(--rule), 0 -1px 0 var(--rule); text-align: left; }
+#others button:focus-visible { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--ink) 20%, transparent); }
+#others span { display: block; min-height: 22px; padding: 0 16px; overflow: hidden; color: var(--subtle); font: 400 15px/22px "IBM Plex Sans", system-ui, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
 #others [aria-current="true"] span { color: var(--ink); }
 
 @media (max-width: 860px) {
-  main { grid-template-columns: minmax(0, 1fr); }
-  .stage, .words { padding: 16px; }
-  .words { padding-bottom: 24px; }
-  .box { width: 100%; }
-  .under { flex-wrap: wrap; }
-  #what { flex: 1 0 100%; }
   header { padding: 0 16px; }
-  h1 { margin: 8px 0 24px; font-size: 28px; line-height: 32px; }
+  main { display: flex; flex-direction: column; }
+  .stage { padding: 16px; margin-bottom: 6px; }
+  .box { width: 100%; }
+  .words { padding: 24px 16px 0; }
+  .share { padding: 32px 16px 24px; }
+  h1 { font-size: 28px; line-height: 32px; }
+  .about { margin-top: 12px; }
+  textarea, input { resize: none; font-size: 16px; } /* smaller, and an iPhone zooms in */
+  nav h2 { padding: 20px 16px 16px; }
   #others { grid-template-columns: repeat(2, 1fr); }
-  textarea, input, #code { font-size: 16px; } /* smaller, and an iPhone zooms in */
+  /* A loop just made: what to do with it comes right under it. */
+  [data-made] .share { order: 1; margin-bottom: 6px; padding-top: 24px; border-radius: 20px; }
+  [data-made] .words { order: 2; padding-bottom: 24px; border-radius: 20px; }
 }

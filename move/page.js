@@ -124,7 +124,7 @@ requestAnimationFrame(function tick(time) {
 
 // ---- the move on stage ----
 
-let now = null; // { code, film, ours }
+let now = null; // { code, film, ours, mine }, mine being the one this visitor pasted
 
 /** What sends a move on works only for the move on stage: closed from the first key typed until that one plays. */
 let filming = false;
@@ -168,34 +168,40 @@ const linkTo = async (code) => {
 const clean = (code) => `${(code.match(/```\w*\n([\s\S]*?)```/)?.[1] ?? code).trim()}\n`;
 
 let run = 0;
-async function show(given, { typed = false } = {}) {
-  const mine = ++run;
+async function show(given, { mine = false } = {}) {
+  const turn = ++run;
   const code = clean(given);
   sending(false);
-  if (!typed) {
-    clearTimeout(typing);
-    typing = undefined;
-    $("code").value = code;
-  }
+  clearTimeout(typing);
   let film;
   try {
     film = await make(code);
   } catch (error) {
-    if (mine === run) $("error").textContent = error.message;
+    if (turn === run) $("error").textContent = !mine ? error.message : /\bexport\s+default\b/.test(code) ? `It doesn't play. Send this to the AI, and paste its new answer: ${error.message}` : "This isn't the answer. Copy everything the AI wrote back.";
     return;
   }
-  if (mine !== run) return;
-  now = { code, film, ours: codes.some((one) => clean(one) === code) };
+  if (turn !== run) return;
+  now = { code, film, mine, ours: codes.some((one) => clean(one) === code) };
   filmed = null;
   if (!filming) $("film").textContent = "Save the film";
   $("error").textContent = "";
-  if (document.activeElement !== $("name")) $("name").value = film.by;
+  const first = mine && !document.body.hasAttribute("data-made");
+  document.body.toggleAttribute("data-made", mine);
+  if (mine) {
+    if (document.activeElement !== $("name")) $("name").value = film.by;
+    turnOver(film, code);
+  }
+  if (first) {
+    if (matchMedia("(pointer: coarse)").matches) $("code").blur(); // the keyboard would hide the loop
+    $("code").scrollTop = 0;
+    scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
+  }
   play($("stage"), film);
   $("stage").setAttribute("aria-label", film.title);
   $("what").replaceChildren(film.title || "untitled", " ", Object.assign(document.createElement("span"), { textContent: film.by && `by ${film.by}` }));
-  for (const button of $("others").children) button.setAttribute("aria-current", clean(ours.get(button.dataset.name)?.code ?? "") === code);
+  mark();
   const link = await linkTo(code);
-  if (mine !== run) return;
+  if (turn !== run) return;
   $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${film.title ? `"${film.title}", ` : ""}with letters drawn by everyone. @clementrog`, url: link })}`;
   sendTo(film, code);
   sending(true);
@@ -248,14 +254,23 @@ async function asking() {
   return words;
 }
 $("idea").oninput = asking;
-$("copy").onclick = async () => copy($("copy"), await asking());
+$("copy").onclick = async () => {
+  away = true;
+  copy($("copy"), await asking());
+};
 
-// Whoever comes to paste an answer finds the example already selected.
-$("code").onfocus = () => now && $("code").value === now.code && !typing && $("code").select();
+// Back from the AI with an answer, the next box is ready for it.
+let away = false;
+$("claude").onclick = $("chatgpt").onclick = () => void (away = true);
+addEventListener("focus", () => {
+  if (!away) return;
+  away = false;
+  $("code").focus();
+  $("code").select();
+});
 
 // The name is a line of the code, so it goes wherever the move goes.
 $("name").oninput = () => {
-  if (!now) return;
   const name = $("name").value.trim();
   const code = $("code").value.replace(/^export\s+const\s+by\s*=.*\n?/m, "");
   const line = name && `export const by = ${JSON.stringify(name)};\n`;
@@ -268,7 +283,8 @@ $("code").oninput = () => {
   run++; // whatever was being made is out of date
   sending(false);
   clearTimeout(typing);
-  typing = setTimeout(() => show($("code").value, { typed: true }), 400);
+  $("error").textContent = "";
+  if ($("code").value.trim()) typing = setTimeout(() => show($("code").value, { mine: true }), 400);
 };
 
 let filmed = null; // the film of the move on stage, once made on a phone
@@ -321,9 +337,12 @@ async function record() {
 
 // ---- which move ----
 
+const tiles = new Map(); // button → its code
+const mark = () => tiles.forEach((code, button) => button.setAttribute("aria-current", clean(code) === now?.code));
+
 function tile(name, move) {
-  const button = Object.assign(document.createElement("button"), { type: "button", title: move.film.title });
-  button.dataset.name = name;
+  const button = Object.assign(document.createElement("button"), { type: "button" });
+  tiles.set(button, move.code);
   const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 480 });
   button.append(canvas, Object.assign(document.createElement("span"), { textContent: move.film.title || name }));
   button.onclick = () => {
@@ -333,6 +352,22 @@ function tile(name, move) {
   };
   $("others").append(button);
   play(canvas, move.film);
+}
+
+/** The last tile says "your turn", until the visitor's own loop takes its place. */
+const yours = Object.assign(document.createElement("button"), { type: "button" });
+yours.append(Object.assign(document.createElement("canvas"), { width: 480, height: 480 }), document.createElement("span"));
+yours.setAttribute("aria-label", "Your turn");
+yours.onclick = () => $("idea").focus();
+function turnOver(film, code) {
+  tiles.set(yours, code);
+  play(yours.firstChild, film);
+  yours.lastChild.textContent = film.title || "Yours";
+  yours.removeAttribute("aria-label");
+  yours.onclick = () => {
+    show(code, { mine: true });
+    scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
+  };
 }
 
 const github = async (path) => JSON.parse(await text(`https://api.github.com/repos/${REPO}/${path}`));
@@ -382,13 +417,10 @@ for (const [i, name] of names.entries()) {
     console.error(name, error);
   }
 }
-const turn = Object.assign(document.createElement("button"), { type: "button" });
-turn.setAttribute("aria-label", "Your turn");
-turn.append(Object.assign(document.createElement("canvas"), { width: 480, height: 480 }));
-turn.onclick = () => $("idea").focus();
-$("others").append(turn);
-play(turn.firstChild, await make(await text("moves/your-turn.js")));
-for (const button of $("others").children) button.setAttribute("aria-current", clean(ours.get(button.dataset.name)?.code ?? "") === now?.code);
+$("others").append(yours);
+const invite = await make(await text("moves/your-turn.js"));
+if (!tiles.has(yours)) play(yours.firstChild, invite);
+mark();
 // Every move people have sent and nobody has answered yet: the page to look at once a week.
 if (location.hash === "#waiting") {
   $("others").replaceChildren();

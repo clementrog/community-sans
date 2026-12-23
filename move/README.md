@@ -6,7 +6,7 @@ You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste t
 
 ## Send yours
 
-"Send it on GitHub" on the page opens a new file with your loop in it. You need a GitHub account. If GitHub asks you to fork the repository, say yes. Then press "Commit changes" and "Propose changes", and open the pull request it offers you. A long loop doesn't fit in the address: the button copies the code, and you paste it into the file.
+"Suggest it for this page" opens a new file on GitHub with your loop in it. You need a GitHub account. If GitHub asks you to fork the repository, say yes. Then press "Commit changes" and "Propose changes", and open the pull request it offers you. A long loop doesn't fit in the address: the button copies the code, and you paste it into the file.
 
 By hand, it's one file in [`moves/`](moves), named after your loop.
 
