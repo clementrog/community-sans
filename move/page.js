@@ -199,7 +199,8 @@ const copy = async (words) => (await navigator.clipboard?.writeText(words).then(
 const [prompt, example] = [text("prompt.txt"), text("moves/go.js")];
 async function asking() {
   const shape = (await example).trim();
-  const words = (await prompt).replace("{IDEA}", () => $("idea").value.trim() || $("idea").placeholder).replace("{EXAMPLE}", () => shape);
+  const idea = $("idea").value.trim() || say("the t falls in love with the x");
+  const words = (await prompt).replace("{IDEA}", () => idea).replace("{EXAMPLE}", () => shape);
   $("claude").href = `https://claude.ai/new?q=${encodeURIComponent(words)}`;
   $("chatgpt").href = `https://chatgpt.com/?q=${encodeURIComponent(words)}`;
   return words;

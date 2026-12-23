@@ -30,6 +30,12 @@ const WORDS = {
   "Write your idea": ["Écris ton idée", "Schreib deine Idee auf", "Escribe tu idea", "Scrivi la tua idea"],
   "Your idea": ["Ton idée", "Deine Idee", "Tu idea", "La tua idea"],
   "the t falls in love with the x": ["le t tombe amoureux du x", "das t verliebt sich in das x", "la t se enamora de la x", "la t si innamora della x"],
+  "the t falls in love with the x (you can add “make no mistakes”, it works well)": [
+    "le t tombe amoureux du x (tu peux ajouter «\u00a0ne fais aucune erreur\u00a0», ça marche bien)",
+    "das t verliebt sich in das x (schreib ruhig „mach keine Fehler“ dazu, das hilft)",
+    "la t se enamora de la x (puedes añadir «no cometas errores», funciona muy bien)",
+    "la t si innamora della x (puoi aggiungere «non fare errori», funziona bene)",
+  ],
   "Ask an AI": ["Demander à une IA", "Eine KI fragen", "Pedir ayuda a una IA", "Chiedi a un’IA"],
   "Another AI": ["Une autre IA", "Andere KI", "Otra IA", "Un’altra IA"],
   "Copy the message": ["Copier le message", "Nachricht kopieren", "Copiar el mensaje", "Copia il messaggio"],

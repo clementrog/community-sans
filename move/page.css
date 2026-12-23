@@ -148,7 +148,7 @@ button, .button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   /* The items, or the languages in their place: each row rolls to its other word, first the one that was tapped. */
   .rows { display: grid; flex: 1; align-items: start; }
   .rows > * { display: flex; grid-area: 1 / 1; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 28px; }
-  .rows :is(a, button) { width: auto; height: auto; padding: 10px 0; border-radius: 0; font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: -0.03em; }
+  .rows :is(a, button) { width: auto; height: auto; padding: 10px 0; border-radius: 0; font-size: min(36px, 9.22vw); line-height: 44px; font-weight: 500; letter-spacing: -0.03em; }
   .rows :is(a, button):not(:focus-visible) { overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 11px calc(100% - 11px), transparent); mask: linear-gradient(transparent, #000 11px calc(100% - 11px), transparent); }
   .rows :is(a, button):hover { background: none !important; }
   .rows :is(.wide, svg, p) { display: none; }
