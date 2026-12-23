@@ -179,6 +179,31 @@ test("a flat star of crossing lines begun at another tip stays apart from an out
   assert.equal(Object.keys(groups).length, 2);
 });
 
+test("an Æ with its A's legs in one line and an Æ with a bar through both letters don't fold into one", () => {
+  // Both in five lines, with the same three arms: only the A's left leg and the bar are cut up differently.
+  const arms = (x) => [line(x, 108, x + 58, 108), line(x, 258, x + 60, 258)];
+  const legs = (x) => [[[x - 58, 258], [x, 108], [x + 4, 258]], line(x - 36, 206, x, 204), line(x, 184, x + 46, 182), ...arms(x)];
+  const bar = (x) => [line(x, 108, x, 258), line(x, 108, x - 58, 258), line(x - 36, 206, x + 46, 200), ...arms(x)];
+  const groups = {};
+  for (let i = 0; i < 12; i++) {
+    fade(groups);
+    addDrawing(groups, (i % 2 ? legs : bar)(170 + (i % 3)), undefined, "Æ");
+    // The left leg reaches the baseline, and the upright runs its whole height, whichever way shows.
+    const ink = meanLetter(groups).flatMap((l) => resample(l));
+    for (const [x, y] of [[113, 256], [142, 183], [172, 233]]) assert.ok(Math.min(...ink.map((p) => Math.hypot(p[0] - x, p[1] - y))) < 8, `nothing near ${x},${y} after ${i + 1}`);
+  }
+  assert.equal(Object.keys(groups).length, 2);
+});
+
+test("an Æ that fits none of five ways of drawing it starts a sixth, where another letter joins the closest", () => {
+  const ways = (glyph) => {
+    const groups = {};
+    for (let i = 0; i < 6; i++) addDrawing(groups, [line(60 + i * 40, 108, 60 + i * 40, 258)], undefined, glyph);
+    return Object.keys(groups).length;
+  };
+  assert.deepEqual([ways("Æ"), ways("Œ"), ways("H")], [6, 6, 5]);
+});
+
 test("a p drawn in one line is no ring: begun high or low on its stem, its bowl keeps its shape", () => {
   // Down the stem from `top`, back up, and round the bowl, which ends near where the line began.
   const p = (top) => [[[140, top], [140, 330], [140, 146], ...Array.from({ length: 13 }, (_, i) => [144 + 80 * Math.sin((Math.PI * i) / 12), 146 + (49 * (1 - Math.cos((Math.PI * i) / 12))) / 2])]];

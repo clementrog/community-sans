@@ -44,6 +44,8 @@ const MERGE = 18; // two sums whose averages come this close, sharing their ink 
 const CROSSED = new Set("☆"); // glyphs people draw in one line either as an outline, once round its middle, or crossing it, twice round. Paired, the two are 12 units apart, less than two hands can be, and the average folded (23 December 2026)
 const TWICE = 1.5; // a line that goes round its middle more than this goes round twice
 const ROUNDS = 0.6; // two lines whose rounds differ by more than this go round differently: one hand stops a little short of another
+const JOINED = new Set("ÆŒ"); // two capitals joined, in 3 to 6 lines that people cut up differently: the A's two legs in one line and a crossbar, or each leg on its own and one bar through both letters. The E's arms match so well that `FAR` missed a leg paired with a bar, and the average broke (23 December 2026)
+const LINE = 28; // for these, no line may be further than this from the one it is paired with, and there is no `FORMS`: a drawing that fits no sum starts its own, and one nobody draws again fades out in 18 drawings
 const OPEN = new Set("p&@"); // glyphs whose line ends near where it began and is no ring all the same. Taken for one, a p was begun again halfway down its stem, the gap between its ends counted as ink, and its bowl crumpled (23 December 2026)
 
 type Line = number[][];
@@ -218,10 +220,13 @@ function crossedApart(glyph: string, a: Line[], b: Line[]): boolean {
   return Math.max(x, y) >= TWICE && Math.abs(x - y) > ROUNDS;
 }
 
+/** Whether two lined-up drawings of a `JOINED` glyph have a pair of lines further apart than `most`: not the same part of the letter. */
+const cutApart = (glyph: string, a: Line[], b: Line[], most: number) => JOINED.has(glyph) && a.some((line, i) => gap(line, b[i]) / POINTS > most);
+
 /**
  * Adds one drawing, already set on the lines, to the sum of the drawings built
  * like it. Changes `groups`. `seed`: a good drawing of the letter, that the
- * first drawing with as many lines is lined up with. `glyph`: only for the `CROSSED` and `OPEN` ones.
+ * first drawing with as many lines is lined up with. `glyph`: only for the `CROSSED`, `JOINED` and `OPEN` ones.
  *
  * The same number of lines can build a letter from different parts (a Y as an
  * arm and a long line, or as a V and a stem): lined up together, an arm pairs
@@ -243,10 +248,10 @@ export function addDrawing(groups: Groups, lines: Line[], seed?: Line[], glyph =
     const mean = meanOf(group);
     const lined = lineUp(drawn, mean, false, OPEN.has(glyph));
     const far = apart(lined, mean);
-    const alike = unlike(lined, mean) <= SPLIT && far <= FAR && !crossedApart(glyph, drawn, mean);
+    const alike = unlike(lined, mean) <= SPLIT && far <= FAR && !crossedApart(glyph, drawn, mean) && !cutApart(glyph, lined, mean, LINE);
     if (!best || (alike && !best.alike) || (alike === best.alike && far < best.far)) best = { key, group, lined, far, alike };
   }
-  if (best && (best.alike || keys.length >= FORMS)) {
+  if (best && (best.alike || (keys.length >= FORMS && !JOINED.has(glyph)))) {
     const { key, group, lined } = best;
     add(group, lined, 1);
     mergeNear(groups, key, glyph);
@@ -294,7 +299,7 @@ function mergeNear(groups: Groups, key: string, glyph: string): void {
     const from = meanOf(groups[small]);
     const lined = lineUp(from, to, false, OPEN.has(glyph));
     // Half of `SPLIT`: a Y as a V and a stem and a Y as an arm and a long line blur toward each other as they grow, and must stay apart.
-    if (apart(lined, to) > MERGE || unlike(lined, to) > SPLIT / 2 || crossedApart(glyph, from, to)) continue;
+    if (apart(lined, to) > MERGE || unlike(lined, to) > SPLIT / 2 || crossedApart(glyph, from, to) || cutApart(glyph, lined, to, (LINE * MERGE) / FAR)) continue;
     add(groups[big], lined, groups[small].n);
     delete groups[small];
     return mergeNear(groups, big, glyph);
