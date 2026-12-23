@@ -61,11 +61,18 @@
     </header>
 
     <main>
-      <section class="stage">
-        <div class="box"><canvas id="stage" width="1080" height="1080" role="img"></canvas></div>
-        <p id="what"></p>
-        <p id="note" role="status"></p>
-      </section>
+      <!-- The wall, or one loop in its place. -->
+      <div class="left">
+        <section class="wall" id="wall" aria-label="The wall">
+          <div id="others"></div>
+        </section>
+        <section class="stage" id="player" hidden>
+          <button id="back" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4" /></svg><span>The wall</span></button>
+          <div class="box"><canvas id="stage" width="1080" height="1080" role="img"></canvas></div>
+          <p id="what"></p>
+          <p id="note" role="status"></p>
+        </section>
+      </div>
 
       <section class="words">
         <div class="intro">
@@ -117,10 +124,5 @@
         </ol>
       </section>
     </main>
-
-    <section class="loops" aria-labelledby="more">
-      <h2 id="more">The wall</h2>
-      <div id="others"></div>
-    </section>
   </body>
 </html>
