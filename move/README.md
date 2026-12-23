@@ -2,13 +2,13 @@
 
 Loops made with the letters of Community Sans. [Play them, and make yours](https://clementrog.github.io/community-sans/move/).
 
-You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste the answer, and it plays. Then post it, or send it here.
+You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste the answer, and it plays.
 
 ## Send yours
 
-"Suggest it for this page" opens a new file on GitHub with your loop in it. You need a GitHub account. If GitHub asks you to fork the repository, say yes. Then press "Commit changes" and "Propose changes", and open the pull request it offers you. A long loop doesn't fit in the address: the button copies the code, and you paste it into the file.
+Post it on X and tag [@clementrog](https://x.com/clementrog) and [@community_sans](https://x.com/community_sans). The page writes the post for you.
 
-By hand, it's one file in [`moves/`](moves), named after your loop.
+You can also open a pull request with one file in [`moves/`](moves), named after your loop.
 
 To see any pull request play, open `https://clementrog.github.io/community-sans/move/#pr=` with its number at the end.
 

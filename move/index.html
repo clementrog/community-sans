@@ -32,11 +32,14 @@
 
         <h2><span>1</span> <label for="idea">Write your idea</label></h2>
         <textarea id="idea" rows="2" maxlength="600" placeholder="the t falls in love with the x"></textarea>
-        <div class="buttons">
-          <a class="button dark" id="claude" target="_blank" rel="noopener">Ask Claude</a>
-          <a class="button" id="chatgpt" target="_blank" rel="noopener">Ask ChatGPT</a>
-        </div>
-        <p class="quiet">Another AI? <button class="link" id="copy" type="button">Copy the message</button></p>
+        <details class="ask" id="ask">
+          <summary class="button dark"><span>Ask an AI</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg></summary>
+          <div class="list">
+            <a id="claude" target="_blank" rel="noopener">Claude</a>
+            <a id="chatgpt" target="_blank" rel="noopener">ChatGPT</a>
+            <button id="copy" type="button">Another AI <span>Copy the message</span></button>
+          </div>
+        </details>
 
         <h2><span>2</span> <label for="code">Come back and paste the answer</label></h2>
         <textarea id="code" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Everything the AI wrote back"></textarea>
@@ -45,16 +48,15 @@
 
       <section class="share">
         <h2><span>3</span> Share it</h2>
-        <p class="quiet later">Post it on X, or suggest it for this page.</p>
+        <p class="quiet">Post it on X and tag @clementrog and @community_sans, so I can review it for this page.</p>
         <div class="made">
           <label class="quiet" for="name">Your name</label>
           <input id="name" maxlength="40" autocomplete="nickname" />
           <div class="buttons">
             <a class="button dark" id="post" target="_blank" rel="noopener">Post it on X</a>
-            <a class="button" id="send" target="_blank" rel="noopener">Suggest it for this page</a>
+            <button class="link" id="film" type="button">Save the film</button>
+            <button class="link" id="link" type="button">Copy the link</button>
           </div>
-          <p class="quiet">Suggesting opens GitHub. You need a free account.</p>
-          <p class="also"><button class="link" id="film" type="button">Save the film</button> <button class="link" id="link" type="button">Copy the link</button></p>
         </div>
       </section>
     </main>

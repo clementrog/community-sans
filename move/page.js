@@ -89,13 +89,14 @@ const playing = new Map(); // canvas → { film, from }
 const inSight = new Set();
 const sight = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => inSight[isIntersecting ? "add" : "delete"](target)));
 
-const inkNow = () => (dark.matches ? "#fafafa" : "#0a0a0a");
+/** The stage is the other way round: light lines on ink, and ink on light in the dark. */
+const inkOf = (canvas) => (dark.matches === (canvas !== $("stage")) ? "#fafafa" : "#0a0a0a");
 
 function play(canvas, film) {
   playing.delete(canvas); // so that the last one to start is the last in the list
   playing.set(canvas, { film, from: performance.now() });
   // Out of sight, it waits on a frame from its middle.
-  draw(canvas, film.frames[film.frames.length >> 1], inkNow());
+  draw(canvas, film.frames[film.frames.length >> 1], inkOf(canvas));
   sight.observe(canvas);
 }
 
@@ -112,12 +113,11 @@ requestAnimationFrame(function tick(time) {
     slow = 0;
     if (heavy === $("stage")) $("error").textContent = "This is too heavy to play here. Fewer lines, or fewer points, will do it.";
   }
-  const ink = inkNow();
   for (const [canvas, { film, from }] of playing) {
     if (!canvas.isConnected) playing.delete(canvas);
     else if (inSight.has(canvas)) {
       const k = still.matches && canvas !== $("stage") ? 0 : (((time - from) / 1000 / film.seconds) % 1 + 1) % 1;
-      draw(canvas, film.frames[Math.floor(k * film.frames.length)], ink);
+      draw(canvas, film.frames[Math.floor(k * film.frames.length)], inkOf(canvas));
     }
   }
 });
@@ -126,13 +126,11 @@ requestAnimationFrame(function tick(time) {
 
 let now = null; // { code, film, ours, mine }, mine being the one this visitor pasted
 
-/** What sends a move on works only for the move on stage: closed from the first key typed until that one plays. */
+/** What shares a move works only for the move on stage: closed from the first key typed until that one plays. */
 let filming = false;
 function sending(open) {
-  for (const id of ["post", "send"]) {
-    $(id).setAttribute("aria-disabled", !open);
-    if (!open) $(id).removeAttribute("href");
-  }
+  $("post").setAttribute("aria-disabled", !open);
+  if (!open) $("post").removeAttribute("href");
   $("link").disabled = !open;
   $("film").disabled = !open || filming;
 }
@@ -167,6 +165,8 @@ const linkTo = async (code) => {
 /** An answer pasted whole: only what is between its ``` marks, when it has some. */
 const clean = (code) => `${(code.match(/```\w*\n([\s\S]*?)```/)?.[1] ?? code).trim()}\n`;
 
+const quoted = (title) => `“${title || "untitled"}”`;
+
 let run = 0;
 async function show(given, { mine = false } = {}) {
   const turn = ++run;
@@ -198,27 +198,12 @@ async function show(given, { mine = false } = {}) {
   }
   play($("stage"), film);
   $("stage").setAttribute("aria-label", film.title);
-  $("what").replaceChildren(film.title || "untitled", " ", Object.assign(document.createElement("span"), { textContent: film.by && `by ${film.by}` }));
+  $("what").replaceChildren(quoted(film.title), " ", Object.assign(document.createElement("span"), { textContent: film.by && `by ${film.by}` }));
   mark();
   const link = await linkTo(code);
   if (turn !== run) return;
-  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${film.title ? `"${film.title}", ` : ""}with letters drawn by everyone. @clementrog`, url: link })}`;
-  sendTo(film, code);
+  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${film.title ? `${quoted(film.title)}, ` : ""}with letters drawn by everyone. @clementrog @community_sans`, url: link })}`;
   sending(true);
-}
-
-/** GitHub's page for a new file, already filled in. It refuses long addresses: then the click copies the code, and opens
- *  the page only once it is copied, so that nobody pastes something else into a public file. */
-function sendTo(film, code) {
-  const page = (value) => `https://github.com/${REPO}/new/main/move/moves?${new URLSearchParams({ filename: `${slug(film.title)}.js`, value })}`;
-  const long = page(code).length > 6000;
-  $("send").href = page(long ? "// Paste your code here, in place of this line.\n" : code);
-  $("send").onclick = !long ? null : (event) => {
-    if (copyByHand(code)) return say($("send"), "Copied");
-    event.preventDefault();
-    say($("send"), "Copy the code first");
-    $("code").select();
-  };
 }
 
 // ---- buttons ----
@@ -229,7 +214,7 @@ function say(button, words) {
   clearTimeout(button.wait);
   button.wait = setTimeout(() => (button.textContent = button.dataset.words), 1800);
 }
-/** Copies at once, also on a page without https, where the clipboard is closed. */
+/** For a page without https, where the clipboard is closed. */
 function copyByHand(words) {
   const box = Object.assign(document.createElement("textarea"), { value: words });
   document.body.append(box);
@@ -256,12 +241,22 @@ async function asking() {
 $("idea").oninput = asking;
 $("copy").onclick = async () => {
   away = true;
-  copy($("copy"), await asking());
+  $("ask").open = false;
+  copy($("ask").querySelector("span"), await asking());
 };
 
 // Back from the AI with an answer, the next box is ready for it.
 let away = false;
-$("claude").onclick = $("chatgpt").onclick = () => void (away = true);
+$("claude").onclick = $("chatgpt").onclick = () => {
+  away = true;
+  $("ask").open = false;
+};
+addEventListener("pointerdown", ({ target }) => $("ask").contains(target) || ($("ask").open = false));
+addEventListener("keydown", ({ key }) => {
+  if (key !== "Escape" || !$("ask").open) return;
+  $("ask").open = false;
+  $("ask").firstElementChild.focus();
+});
 addEventListener("focus", () => {
   if (!away) return;
   away = false;
@@ -344,7 +339,7 @@ function tile(name, move) {
   const button = Object.assign(document.createElement("button"), { type: "button" });
   tiles.set(button, move.code);
   const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 480 });
-  button.append(canvas, Object.assign(document.createElement("span"), { textContent: move.film.title || name }));
+  button.append(canvas, Object.assign(document.createElement("span"), { textContent: quoted(move.film.title || name) }));
   button.onclick = () => {
     history.replaceState(null, "", `#${name}`);
     show(move.code);
@@ -362,9 +357,11 @@ yours.onclick = () => $("idea").focus();
 function turnOver(film, code) {
   tiles.set(yours, code);
   play(yours.firstChild, film);
-  yours.lastChild.textContent = film.title || "Yours";
+  yours.lastChild.textContent = quoted(film.title);
   yours.removeAttribute("aria-label");
   yours.onclick = () => {
+    history.replaceState(null, "", location.pathname);
+    $("code").value = code;
     show(code, { mine: true });
     scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
   };
