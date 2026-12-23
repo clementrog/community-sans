@@ -6,13 +6,15 @@ You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste t
 
 ## Send yours
 
-Post it on X and tag [@clementrog](https://x.com/clementrog) and [@community_sans](https://x.com/community_sans). The page writes the post for you.
+Save it on the page. The best ones join the wall, with the name you typed.
+
+Post it on X too, and tag [@clementrog](https://x.com/clementrog) and [@community_sans](https://x.com/community_sans). The page writes the post for you.
 
 You can also open a pull request with one file in [`moves/`](moves), named after your loop.
 
 To see any pull request play, open `https://communitysans.com/move#pr=` with its number at the end.
 
-The name you type becomes part of the file, which is public and under the repository's MIT license. The best ones join the page: their file goes in `moves/`, and its name in [`moves/list.json`](moves/list.json), which is the order of the page.
+In a pull request, your name is part of the file, which is public and under the repository's MIT license. To put it on the wall, add the file's name to [`moves/list.json`](moves/list.json), which is the order of the ones that come from here.
 
 ## Fix a translation
 

@@ -152,7 +152,12 @@ const clean = (code) => `${(code.match(/```\w*\n([\s\S]*?)```/)?.[1] ?? code).tr
 const nameOf = ({ film: { title }, ours }) => (ours || !title ? say(title || "untitled") : title);
 const quoted = (move) => say("“{title}”", { title: nameOf(move) });
 /** “the H does push-ups” by Ada, the name in one piece. */
-const caption = (box, move) => box.replaceChildren(quoted(move), " ", Object.assign(document.createElement("i"), { textContent: move.film.by && say("by {name}", { name: move.film.by }).replace(/ /g, "\u00a0") }));
+const caption = (box, move) =>
+  box.replaceChildren(
+    Object.assign(document.createElement("b"), { textContent: quoted(move) }),
+    " ",
+    Object.assign(document.createElement("i"), { textContent: move.film.by && say("by {name}", { name: move.film.by }).replace(/ /g, "\u00a0") }),
+  );
 
 let turn = 0;
 function stage(move) {
@@ -390,23 +395,63 @@ const slug = (title) => title.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+
 
 const ours = new Map(); // name → { code, film, ours }
 const tiles = new Map(); // button → its move
-const mark = () => tiles.forEach((move, button) => button.setAttribute("aria-current", move === now));
+const mark = () => tiles.forEach((move, button) => button.setAttribute("aria-current", move === now || (!!move.id && move.id === now?.id)));
 
-function tile(name, move) {
+/** A loop of the wall, and what a click does: `rest` is the end of its address, and `show` puts it on stage. */
+function tile(rest, move, show = () => stage(move)) {
   const button = Object.assign(document.createElement("button"), { type: "button" });
   tiles.set(button, move);
-  const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 480 });
-  button.append(canvas, document.createElement("span"));
-  move.film.title ||= name;
+  button.append(Object.assign(document.createElement("canvas"), { width: 480, height: 480 }), document.createElement("span"));
   caption(button.lastChild, move);
   button.onclick = () => {
     if (document.body.dataset.step === "3") step(1); // which is about another loop
-    address(`#${name}`);
-    stage(move);
+    address(rest);
+    show();
     toTop();
   };
   $("others").append(button);
-  play(canvas, move.film);
+  return button;
+}
+
+/** One of ours, or of a pull request. */
+function hang(name, move) {
+  move.film.title ||= name;
+  ours.set(name, move);
+  play(tile(`#${name}`, move).firstChild, move.film);
+}
+
+/**
+ * One that someone saved, picked for the wall. Its film is made when its tile comes near the screen, and dropped when it
+ * leaves: all of them together would be too heavy for a phone. One at a time too, or they would all look slow.
+ */
+let queue = Promise.resolve();
+function hangSaved({ id, title, by, code }) {
+  const move = { id, code, film: { title, by } };
+  const film = async () => ({ ...(await make(code)), title, by });
+  const button = tile(`/${id}`, move, async () => {
+    const asked = ++turn;
+    const made = playing.get(canvas)?.film ?? (await film().catch(() => null));
+    if (made && asked === turn) stage({ ...move, film: made });
+  });
+  const canvas = button.firstChild;
+  let near = false;
+  const watch = new IntersectionObserver((entries) => {
+    near = entries.at(-1).isIntersecting;
+    if (!near) return void playing.delete(canvas);
+    queue = queue.then(async () => {
+      if (!near || playing.has(canvas)) return;
+      try {
+        const made = await film();
+        if (near) play(canvas, made);
+      } catch (error) {
+        console.error(id, error);
+        watch.disconnect();
+        tiles.delete(button);
+        button.remove();
+      }
+    });
+  }, { rootMargin: "200px" });
+  watch.observe(button);
 }
 
 /** The last tile says "your turn", until the visitor's own loop takes its place. */
@@ -484,7 +529,7 @@ async function open() {
     move = ours.get(hash);
     const { code, by } = (!move && (await lead(hash))) || {};
     if (code) move = { code, film: await make(code) };
-    if (by !== undefined) move.film.by = by;
+    if (by !== undefined) (move.film.by = by), (move.id = linked);
   } catch (error) {
     wrong = say("{wrong} Here is one of ours.", { wrong: error instanceof URIError ? say("This link is broken.") : error.message });
   }
@@ -496,6 +541,7 @@ async function open() {
 
 // A loop that can't be read is left out, and the others play.
 const yourTurn = text("moves/your-turn.js");
+const saved = text("/api/font/loops/wall", { signal: AbortSignal.timeout(8000) }).then((answer) => JSON.parse(answer).loops).catch((error) => (console.error("the wall", error), []));
 const listed = await Promise.all(JSON.parse(await text("moves/list.json")).map(async (name) => [name, await text(`moves/${name}.js`).catch((error) => console.error(name, error))]));
 const names = listed.filter(([, code]) => code).map(([name]) => name);
 const codes = listed.map(([, code]) => code).filter(Boolean);
@@ -510,11 +556,12 @@ const start = Math.max(0, names.indexOf(location.hash.slice(1)));
 const filmOf = async (i) => ({ code: codes[i], film: await make(codes[i]), ours: true });
 const first = filmOf(start);
 open();
+queue = first.catch(() => {});
+(await saved).forEach(hangSaved);
+mark();
 for (const [i, name] of names.entries()) {
   try {
-    const move = await (i === start ? first : filmOf(i));
-    ours.set(name, move);
-    tile(name, move);
+    hang(name, await (i === start ? first : filmOf(i)));
     mark();
   } catch (error) {
     console.error(name, error);
@@ -531,9 +578,7 @@ if (location.hash === "#waiting") {
     const sent = await movesOf(pull).catch((error) => (trouble(`Pull request ${pull.number}: ${error.message}`), []));
     for (const { name, code } of sent) {
       try {
-        const move = { code, film: await make(code) };
-        ours.set(name, move);
-        tile(name, move);
+        hang(name, { code, film: await make(code) });
       } catch (error) {
         console.error(name, error);
       }
