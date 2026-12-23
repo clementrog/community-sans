@@ -29,6 +29,8 @@
 }
 
 * { box-sizing: border-box; }
+body:lang(ko) { word-break: keep-all; } /* lines break between words */
+body:lang(ja) { word-break: auto-phrase; } /* or between phrases, where the browser knows them */
 .unsaid body { visibility: hidden; } /* a moment, until words.js has put the visitor's language in */
 body {
   margin: 0;
@@ -48,11 +50,13 @@ header a { color: inherit; text-decoration: none; }
 .lines svg { width: 20px; }
 
 /* The site's menu: a panel under its two lines, or the whole screen on a phone. */
-#menu { inset: 60px 18px auto auto; width: 208px; max-height: calc(100dvh - 72px); margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 16px; background: var(--float); box-shadow: 0 0 0 1px var(--rule), 0 12px 32px rgb(0 0 0 / 0.12); color: var(--ink); transform-origin: calc(100% - 22px) 0; }
+#menu { inset: 60px 18px auto auto; width: max-content; min-width: 208px; max-height: calc(100dvh - 72px); margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 16px; background: var(--float); box-shadow: 0 0 0 1px var(--rule), 0 12px 32px rgb(0 0 0 / 0.12); color: var(--ink); transform-origin: calc(100% - 22px) 0; }
 #menu:popover-open { animation: open 180ms var(--out); }
 #menu .bar, #language { display: none; }
 .rows :is(a, button) { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: 400 15px/20px "IBM Plex Sans", system-ui, sans-serif; text-align: left; }
-.rows svg { width: 16px; }
+.rows svg { flex-shrink: 0; width: 16px; }
+.languages { display: grid; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; grid-auto-columns: 1fr; }
+.languages button { gap: 8px; }
 .rows [aria-pressed="false"] svg { display: none; }
 .rows p { margin: 6px 12px 0; padding: 12px 0 4px; border-top: 1px solid var(--rule); color: var(--subtle); font-size: 13px; line-height: 18px; }
 .foot { display: flex; margin-top: 10px; }
@@ -111,6 +115,8 @@ h1 { margin: 0; font: 400 min(52px, var(--one-line, 8.7cqi))/1 "Community Sans",
 :lang(fr) h1 { --one-line: 8cqi; }
 :lang(de) h1 { --one-line: 7cqi; }
 :is(:lang(es), :lang(it)) h1 { --one-line: 8.3cqi; }
+:lang(pt) h1 { --one-line: 7.7cqi; }
+:lang(ja) h1 { --one-line: 7.2cqi; }
 h1 span { display: block; color: var(--subtle); }
 .about { max-width: 480px; margin: 16px 0 0; font-size: 17px; line-height: 26px; text-wrap: pretty; }
 h2 { margin: 0; font-size: 17px; line-height: 26px; font-weight: 500; }
@@ -180,7 +186,9 @@ button, .button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   /* The items, or the languages in their place: each row rolls to its other word, first the one that was tapped. */
   .rows { display: grid; flex: 1; align-items: start; }
   .rows > * { display: flex; grid-area: 1 / 1; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 28px; }
+  .languages { display: grid; grid-auto-columns: auto; justify-content: start; gap: 4px 28px; }
   .rows :is(a, button) { width: auto; height: auto; padding: 10px 0; border-radius: 0; font-size: min(36px, 9.22vw); line-height: 44px; font-weight: 500; letter-spacing: -0.03em; }
+  .languages button { font-size: min(32px, 8.2vw); }
   .rows :is(a, button):not(:focus-visible) { overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 11px calc(100% - 11px), transparent); mask: linear-gradient(transparent, #000 11px calc(100% - 11px), transparent); }
   .rows :is(a, button):hover { background: none !important; }
   .rows :is(.wide, svg, p) { display: none; }

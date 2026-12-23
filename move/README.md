@@ -18,7 +18,7 @@ In a pull request, your name is part of the file, which is public and under the 
 
 ## Fix a translation
 
-The page speaks English, French, German, Spanish and Italian. Every line is in [`words.js`](words.js), side by side. If one sounds wrong in your language, open a pull request.
+The page speaks English, French, German, Spanish, Italian, Dutch, Portuguese, Japanese, Korean and Chinese (simplified and traditional). Every line is in [`words.js`](words.js), side by side. If one sounds wrong in your language, open a pull request.
 
 ## What a move is
 
