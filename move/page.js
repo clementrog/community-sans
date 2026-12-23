@@ -109,15 +109,15 @@ const playing = new Map(); // canvas → { film, from }
 const inSight = new Set();
 const sight = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => inSight[isIntersecting ? "add" : "delete"](target)));
 
-/** The stage is the other way round: light lines on ink, and ink on light in the dark. */
-const inkOf = (canvas) => (dark.matches === (canvas !== $("stage")) ? "#fafafa" : "#0a0a0a");
+/** The wall and the stage are the other way round: light lines on ink, and ink on light in the dark. */
+const line = () => (dark.matches ? "#0a0a0a" : "#fafafa");
 
 function play(canvas, film, from = performance.now()) {
   playing.delete(canvas); // so that the last one to start is the last in the list
   playing.set(canvas, { film, from });
   canvas.dataset.on = "";
   // Out of sight, it waits on a frame from its middle.
-  draw(canvas, film.frames[film.frames.length >> 1], inkOf(canvas));
+  draw(canvas, film.frames[film.frames.length >> 1], line());
   sight.observe(canvas);
 }
 
@@ -138,7 +138,7 @@ requestAnimationFrame(function tick(time) {
     if (!canvas.isConnected) playing.delete(canvas);
     else if (inSight.has(canvas) && (!up || canvas === $("stage"))) {
       const k = calm.matches && canvas !== $("stage") ? 0 : (((time - from) / 1000 / film.seconds) % 1 + 1) % 1;
-      draw(canvas, film.frames[Math.floor(k * film.frames.length)], inkOf(canvas));
+      draw(canvas, film.frames[Math.floor(k * film.frames.length)], line());
     }
   }
 });
@@ -532,7 +532,7 @@ function fit() {
   all.forEach((button, i) => {
     button.hidden = i >= shown;
     const [row, column] = phone.matches ? [i % 2, i >> 1] : [Math.floor(i / columns), i % columns];
-    button.toggleAttribute("data-grey", (row + column) % 2 === 0);
+    button.toggleAttribute("data-odd", (row + column) % 2 === 0);
   });
 }
 new ResizeObserver(fit).observe($("wall"));
