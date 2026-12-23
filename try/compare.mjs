@@ -38,7 +38,7 @@ function average(glyph, drawings) {
     fade(groups);
     addDrawing(groups, fit(glyph, strokes.map((s) => s.map(([x, y]) => [x, y]))), undefined, glyph);
   }
-  return joinBowl(glyph, standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups))))));
+  return joinBowl(glyph, standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups, glyph))))));
 }
 
 const tile = (lines) =>

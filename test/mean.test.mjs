@@ -295,3 +295,24 @@ test("with fade, a way of drawing nobody uses any more goes", () => {
   }
   assert.deepEqual(Object.keys(groups), ["1"]);
 });
+
+test("an æ shows an a with an arm, even when more people drew it round, and any other letter shows what most drew", () => {
+  // The same e after a round a, in two lines, or after an a with an arm over its bowl, in one.
+  const e = [[176, 205], [240, 200], [236, 165], [208, 146], [182, 165], [177, 205], [190, 248], [215, 258], [245, 245]];
+  const round = [[[172, 160], [140, 146], [112, 165], [106, 205], [118, 248], [145, 256], [170, 225], [174, 150], [178, 256]], e];
+  const armed = [[[112, 160], [140, 146], [168, 158], [174, 205], [174, 256], [174, 200], [135, 200], [108, 225], [120, 254], [150, 256], [174, 235], ...e]];
+  const groups = {};
+  for (const drawing of [armed, round, round, round]) {
+    fade(groups);
+    addDrawing(groups, drawing, undefined, "æ");
+  }
+  assert.equal(Object.keys(groups).length, 2);
+  // The top of the bowl, halfway up the left of the letter: only the a with an arm has ink there.
+  const bowl = (glyph) => Math.min(...meanLetter(groups, glyph).flatMap((l) => resample(l)).map(([x, y]) => Math.hypot(x - 140, y - 200)));
+  assert.ok(bowl("æ") < 8);
+  assert.ok(bowl("œ") > 20);
+
+  const only = {};
+  addDrawing(only, round, undefined, "æ");
+  assert.equal(meanLetter(only, "æ").length, 2, "round when nobody drew the arm");
+});

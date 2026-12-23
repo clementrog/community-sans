@@ -51,7 +51,7 @@ function pull(glyph) {
     letters = hands.map((hand) => {
       fade(groups);
       addDrawing(groups, hand);
-      return standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups)))));
+      return standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups, glyph)))));
     });
   }
   return { hands, letters };

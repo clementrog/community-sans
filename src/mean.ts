@@ -56,6 +56,13 @@ const FOOTED = new Set("MNR");
 const CLIMB = 0.3; // a line goes down a stem, or back up it, once it covers this share of the letter's height
 const BESIDE = 0.25; // and goes back up the same stem if it stays this close to the way down, as a share of the letter's width
 
+/**
+ * An æ whose a is round reads as an œ. Six people in ten draw the a with an arm over its bowl, in more different ways
+ * than the round one, so the round one often had the biggest sum. For this glyph the letter is the biggest sum that has
+ * the arm. The sums are the same as without this: only the one shown changes.
+ */
+const ARMED = new Set("æ");
+
 type Line = number[][];
 
 /** The sum of the drawings built one way. */
@@ -253,6 +260,34 @@ function crossedApart(glyph: string, a: Line[], b: Line[]): boolean {
   return Math.max(x, y) >= TWICE && Math.abs(x - y) > ROUNDS;
 }
 
+/**
+ * Whether the a of an æ has an arm over its bowl. Straight down through the left third of the letter, the pen then
+ * passes three times (the arm, the bowl's top, its bottom), and twice through a round a. Read at several places,
+ * because a tail or a crooked bowl can add a pass at one of them.
+ */
+function hasArm(lines: Line[]): boolean {
+  const xs = lines.flat().map(([x]) => x);
+  const ys = lines.flat().map(([, y]) => y);
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
+  const places = Array.from({ length: 13 }, (_, i) => left + width * (0.1 + i * 0.02));
+  const armed = places.filter((x) => {
+    const passes = lines
+      .flatMap((line) =>
+        line.slice(1).flatMap((b, i) => {
+          const a = line[i];
+          return a[0] <= x !== b[0] <= x ? [a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1])] : [];
+        }),
+      )
+      .sort((a, b) => a - b);
+    // Ink drawn over other ink, or right beside it, is one pass.
+    let [count, last] = [0, -Infinity];
+    for (const y of passes) if (y - last > height * 0.12) [count, last] = [count + 1, y];
+    return count >= 3;
+  });
+  return armed.length >= places.length * 0.4;
+}
+
 /** Whether two lined-up drawings of a `JOINED` glyph have a pair of lines further apart than `most`: not the same part of the letter. */
 const cutApart = (glyph: string, a: Line[], b: Line[], most: number) => JOINED.has(glyph) && a.some((line, i) => gap(line, b[i]) / POINTS > most);
 
@@ -340,10 +375,14 @@ function mergeNear(groups: Groups, key: string, glyph: string): void {
   }
 }
 
-/** The average of the way of building the letter most people drew (fewer lines on a tie). A short line is a dot. */
-export function meanLetter(groups: Groups): Line[] {
+/**
+ * The average of the way of building the letter most people drew (fewer lines on a tie). A short line is a dot.
+ * `glyph`: only for the `ARMED` ones, which show a way with the arm as long as there is one.
+ */
+export function meanLetter(groups: Groups, glyph = ""): Line[] {
   let pick: string | null = null;
-  for (const key of Object.keys(groups)) {
+  const armed = ARMED.has(glyph) ? Object.keys(groups).filter((key) => hasArm(meanOf(groups[key]))) : [];
+  for (const key of armed.length ? armed : Object.keys(groups)) {
     if (!pick || groups[key].n > groups[pick].n || (groups[key].n === groups[pick].n && Number(key) < Number(pick))) pick = key;
   }
   if (!pick) return [];
