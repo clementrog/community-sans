@@ -164,7 +164,7 @@ button, .button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* The loops, on two inks in turn. page.js says how many columns fill the wall. */
 #others { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: var(--row, minmax(0, 1fr)); height: 100%; }
-#others button { display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; background: var(--ink); color: inherit; text-align: left; }
+#others button { grid-column: span var(--span); display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; background: var(--ink); color: inherit; text-align: left; }
 #others button[hidden] { display: none; }
 #others [data-odd] { background: color-mix(in srgb, var(--ink) 94%, var(--paper)); }
 #others button:focus-visible { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--paper) 40%, transparent); }
@@ -213,7 +213,8 @@ button, .button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   /* Two rows, to swipe. */
   .wall { scroll-snap-type: x proximity; scrollbar-width: none; }
   #others { grid-template: repeat(2, calc(40vw + 30px)) / none; grid-auto-columns: 40vw; grid-auto-flow: column; width: max-content; height: auto; }
-  #others button { scroll-snap-align: start; }
+  #others button { grid-column: auto; scroll-snap-align: start; }
+  #others button:last-child:nth-child(odd) { grid-row: span 2; }
   /* Once started, the steps come right under the loop. */
   body:not([data-step="1"]) .intro { display: none; }
   body:not([data-step="1"]) .words { padding-top: 0; }

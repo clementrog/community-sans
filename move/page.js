@@ -509,8 +509,9 @@ const WORDS_HIGH = 30; // the line under each loop, as in page.css
 const SMALLEST = 110;
 
 /**
- * Fills the wall with its loops, as large as they can be with no need to scroll. Ours are the last ones: some are left
- * out when that makes full rows. The wall only scrolls once there are too many to see any of them well.
+ * Fills the wall with its loops, as large as they can be with no need to scroll. A last row with fewer of them shares
+ * the width. When there are too many to see them well, the last ones are left out, as long as they are ours. Then the
+ * wall scrolls.
  */
 function fit() {
   const all = [...$("others").children];
@@ -518,19 +519,23 @@ function fit() {
   const spare = all.filter((button) => tiles.get(button)?.ours).length;
   let [shown, columns, most] = [all.length, 0, 0];
   if (!phone.matches) {
-    for (let n = all.length; n >= Math.max(1, all.length - spare); n--) {
+    for (let n = all.length; !columns && n >= Math.max(1, all.length - spare); n--) {
       for (let across = 1; across <= n; across++) {
-        const size = n % across ? 0 : Math.min(wide / across, (high * across) / n - WORDS_HIGH);
-        if (size >= SMALLEST && n * size * size > most) [shown, columns, most] = [n, across, n * size * size];
+        const rows = Math.ceil(n / across);
+        const size = Math.min(wide / across, high / rows - WORDS_HIGH);
+        const good = size * size * (n - (rows * across - n) / 2); // a place left empty costs half a loop
+        if (size >= SMALLEST && good > most) [shown, columns, most] = [n, across, good];
       }
     }
   }
   const full = columns > 0;
   columns ||= Math.max(1, Math.floor(wide / (SMALLEST * 1.3)));
-  $("others").style.setProperty("--columns", columns);
+  const last = (full && shown % columns) || columns;
+  $("others").style.setProperty("--columns", columns * last);
   $("others").style.setProperty("--row", full ? "minmax(0, 1fr)" : `${wide / columns + WORDS_HIGH}px`);
   all.forEach((button, i) => {
     button.hidden = i >= shown;
+    button.style.setProperty("--span", i < shown - last ? last : columns);
     const [row, column] = phone.matches ? [i % 2, i >> 1] : [Math.floor(i / columns), i % columns];
     button.toggleAttribute("data-odd", (row + column) % 2 === 0);
   });
@@ -625,7 +630,7 @@ async function open({ hasUAVisualTransition: still } = {}) {
 
 // A loop that can't be read is left out, and the others play.
 const yourTurn = text("moves/your-turn.js");
-const saved = text("/api/font/loops/wall", { signal: AbortSignal.timeout(8000) }).then((answer) => JSON.parse(answer).loops).catch((error) => (console.error("the wall", error), []));
+const saved = text("/api/font/loops/wall", { signal: AbortSignal.timeout(8000) }).then(JSON.parse).catch((error) => (console.error("the wall", error), {}));
 const listed = await Promise.all(JSON.parse(await text("moves/list.json")).map(async (name) => [name, await text(`moves/${name}.js`).catch((error) => console.error(name, error))]));
 const titleIn = (code) => /^export const title = "(.*)";$/m.exec(code)?.[1];
 for (const [name, code] of listed) if (code) ours.set(name, { code, title: titleIn(code) ?? name, by: "", ours: true, rest: `#${name}` });
@@ -638,10 +643,10 @@ try {
 // The loop of a link first, the wall behind it.
 if (up) open();
 if (location.hash !== "#waiting") {
-  const people = await saved;
+  const { loops: people = [], off = [] } = await saved; // off: those of ours that were taken off the wall
   $("others").append(yours);
   for (const { id, title, by, code } of people) hang({ code, title, by, rest: `/${id}` });
-  ours.forEach(hang);
+  ours.forEach((move) => off.includes(move.rest) || hang(move));
   fit();
   await invite();
 } else {
