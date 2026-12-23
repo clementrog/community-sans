@@ -60,15 +60,16 @@ header a { color: inherit; text-decoration: none; }
 .foot a svg { width: 17px; }
 @media (hover: hover) { :is(.rows, .foot) :is(a, button):not(#language):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
 
-/* As high as the window, and each side scrolls on its own. */
-main { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); gap: 6px; height: max(560px, calc(100dvh - 72px)); }
+/* As high as the window. The wall is as wide as 4 loops by 3 of that height, each with its line of words, and the steps
+   have the rest. */
+main { --high: max(560px, 100dvh - 72px); display: grid; grid-template: minmax(0, 1fr) / min(100% - 406px, (var(--high) - 90px) * 4 / 3) minmax(0, 1fr); gap: 6px; height: var(--high); }
 /* Three grounds: the wall on paper, a loop on ink in its place, the steps on grey. */
 .left { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .left > * { grid-area: 1 / 1; }
-.wall { position: relative; overflow: auto; container-type: inline-size; border: 1px solid var(--rule); border-radius: 20px; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.wall { position: relative; overflow: auto; border: 1px solid var(--rule); border-radius: 20px; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 .stage { display: flex; flex-direction: column; gap: 16px; padding: 16px 32px 32px; border-radius: 20px; background: var(--ink); color: var(--paper); }
 .stage[hidden] { display: none; }
-.words { container-type: inline-size; padding: 40px; overflow-y: auto; border-radius: 20px; background: var(--pane); }
+.words { container-type: inline-size; padding: 32px; overflow-y: auto; border-radius: 20px; background: var(--pane); }
 
 #back { display: flex; flex-shrink: 0; align-items: center; gap: 8px; align-self: flex-start; height: 44px; margin-left: -12px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: 500 15px/20px "IBM Plex Sans", system-ui, sans-serif; }
 #back svg { width: 16px; }
@@ -85,6 +86,7 @@ canvas { display: block; width: 100%; aspect-ratio: 1; }
 [data-closing]::view-transition-group(*) { animation-duration: 300ms; }
 ::view-transition-image-pair(stage) { overflow: clip; border-radius: 20px; }
 ::view-transition-old(stage), ::view-transition-new(stage) { height: 100%; object-fit: cover; object-position: top; }
+::view-transition-old(loop), ::view-transition-new(loop) { height: 100%; object-fit: contain; }
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 200ms; }
 /* From a link, or from a tile out of sight, it comes in its place. */
 ::view-transition-new(stage):only-child, ::view-transition-new(loop):only-child { animation: rise 350ms var(--out) both; }
@@ -94,7 +96,11 @@ canvas { display: block; width: 100%; aspect-ratio: 1; }
   ::view-transition-new(stage):only-child, ::view-transition-new(loop):only-child { animation: -ua-view-transition-fade-in 200ms; }
 }
 
-#what { min-height: 32px; margin: 0; font: 400 28px/32px "Community Sans", "IBM Plex Sans", sans-serif; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+#what { justify-content: center; min-height: 28px; margin: 0; font: 400 20px/28px "Community Sans", "IBM Plex Sans", sans-serif; }
+/* A loop's title and its name, on one line. When there is no room, the title is cut, not the name. */
+#what, #others span { display: flex; gap: 0.3em; white-space: nowrap; }
+:is(#what, #others) :is(b, i) { overflow: hidden; text-overflow: ellipsis; }
+:is(#what, #others) i { flex-shrink: 0; max-width: 70%; }
 #what i, #note { opacity: 0.6; }
 i, b { font: inherit; }
 #note { margin: -8px 0 0; text-align: center; }
@@ -156,18 +162,15 @@ button, .button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :disabled, [aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
 :is(a, button, summary):focus-visible { outline: 0; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 20%, transparent); }
 
-/* The loops, on white and grey in turn. The columns are odd in number, so the rows alternate too. */
-#others { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#others button { display: flex; flex-direction: column; padding: 0 0 16px; border: 0; background: var(--paper); color: inherit; text-align: left; }
-#others button:nth-child(odd) { background: var(--pane); }
+/* The loops, on white and grey in turn. page.js says how many columns fill the wall. */
+#others { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: var(--row, minmax(0, 1fr)); height: 100%; }
+#others button { display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; background: var(--paper); color: inherit; text-align: left; }
+#others button[hidden] { display: none; }
+#others [data-grey] { background: var(--pane); }
 #others button:focus-visible { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--ink) 20%, transparent); }
-#others canvas { opacity: 0; transition: opacity 300ms var(--out); }
+#others canvas { flex: 1; min-height: 0; aspect-ratio: auto; object-fit: contain; opacity: 0; transition: opacity 300ms var(--out); }
 #others canvas[data-on] { opacity: 1; }
-#others span { min-height: 22px; margin: 0 4px 0 12px; color: var(--subtle); font: 400 16px/22px "Community Sans", "IBM Plex Sans", sans-serif; }
-/* The name has its own line, so that a long title never hides it. */
-#others b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
-#others i { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@container (min-width: 1100px) { #others { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+#others span { height: 30px; padding: 0 8px; color: var(--subtle); font: 400 13px/20px "Community Sans", "IBM Plex Sans", sans-serif; }
 
 @media (max-width: 860px) {
   header { padding: 0 16px; }
@@ -207,9 +210,9 @@ button, .button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .words { padding: 24px 16px 0; overflow: visible; }
   .about { margin-top: 12px; }
   textarea, input { resize: none; font-size: 16px; } /* smaller, and an iPhone zooms in */
-  /* One row, to swipe. */
+  /* Two rows, to swipe. */
   .wall { scroll-snap-type: x proximity; scrollbar-width: none; }
-  #others { grid-template-columns: none; grid-auto-columns: 58vw; grid-auto-flow: column; width: max-content; }
+  #others { grid-template: repeat(2, calc(40vw + 30px)) / none; grid-auto-columns: 40vw; grid-auto-flow: column; width: max-content; height: auto; }
   #others button { scroll-snap-align: start; }
   /* Once started, the steps come right under the loop. */
   body:not([data-step="1"]) .intro { display: none; }

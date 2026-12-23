@@ -160,7 +160,7 @@ const quoted = (move) => say("“{title}”", { title: nameOf(move) });
 /** “the H does push-ups” by Ada, the name in one piece. */
 const caption = (box, move) =>
   box.replaceChildren(
-    Object.assign(document.createElement("b"), { textContent: quoted(move) }),
+    Object.assign(document.createElement("b"), { textContent: quoted(move), title: nameOf(move) }),
     " ",
     Object.assign(document.createElement("i"), { textContent: move.by && say("by {name}", { name: move.by }).replace(/ /g, "\u00a0") }),
   );
@@ -498,11 +498,44 @@ function hang(move) {
         watch.disconnect();
         tiles.delete(button);
         button.remove();
+        fit();
       }
     });
   }, { rootMargin: "200px", scrollMargin: "200px" });
   watch.observe(button);
 }
+
+const WORDS_HIGH = 30; // the line under each loop, as in page.css
+const SMALLEST = 110;
+
+/**
+ * Fills the wall with its loops, as large as they can be with no need to scroll. Ours are the last ones: some are left
+ * out when that makes full rows. The wall only scrolls once there are too many to see any of them well.
+ */
+function fit() {
+  const all = [...$("others").children];
+  const { clientWidth: wide, clientHeight: high } = $("wall");
+  const spare = all.filter((button) => tiles.get(button)?.ours).length;
+  let [shown, columns, most] = [all.length, 0, 0];
+  if (!phone.matches) {
+    for (let n = all.length; n >= Math.max(1, all.length - spare); n--) {
+      for (let across = 1; across <= n; across++) {
+        const size = n % across ? 0 : Math.min(wide / across, (high * across) / n - WORDS_HIGH);
+        if (size >= SMALLEST && n * size * size > most) [shown, columns, most] = [n, across, n * size * size];
+      }
+    }
+  }
+  const full = columns > 0;
+  columns ||= Math.max(1, Math.floor(wide / (SMALLEST * 1.3)));
+  $("others").style.setProperty("--columns", columns);
+  $("others").style.setProperty("--row", full ? "minmax(0, 1fr)" : `${wide / columns + WORDS_HIGH}px`);
+  all.forEach((button, i) => {
+    button.hidden = i >= shown;
+    const [row, column] = phone.matches ? [i % 2, i >> 1] : [Math.floor(i / columns), i % columns];
+    button.toggleAttribute("data-grey", (row + column) % 2 === 0);
+  });
+}
+new ResizeObserver(fit).observe($("wall"));
 
 /** One tile says "your turn", until the visitor's own loop takes its place. */
 const yours = Object.assign(document.createElement("button"), { type: "button" });
@@ -609,6 +642,7 @@ if (location.hash !== "#waiting") {
   $("others").append(yours);
   for (const { id, title, by, code } of people) hang({ code, title, by, rest: `/${id}` });
   ours.forEach(hang);
+  fit();
   await invite();
 } else {
   // Every move sent as a pull request that nobody has answered yet.
@@ -617,6 +651,7 @@ if (location.hash !== "#waiting") {
   for (const pull of pulls) {
     const sent = await movesOf(pull).catch((error) => (trouble(`Pull request ${pull.number}: ${error.message}`), []));
     for (const { name, code } of sent) hang({ code, title: titleIn(code) ?? name, by: /^export const by = "(.*)";$/m.exec(code)?.[1] ?? "", rest: `#${name}` });
+    fit();
   }
 }
 addEventListener("popstate", open);
