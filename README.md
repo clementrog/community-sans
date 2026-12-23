@@ -16,7 +16,7 @@ People draw one letter at a time, with a finger on their phone. Each letter of t
   <img alt="Every character people draw for Community Sans: capitals, lowercase, digits, marks, accented letters, signs and small pictures." src="images/letters.svg" width="100%">
 </picture>
 
-Version 1.0 comes out on 1 January 2027, free for any use. To get it that day, watch this repo (Watch, Custom, Releases).
+Version 1.0 comes out on 1 January 2027, free for any use. To get it that day, watch this repo (Watch, Custom, Releases). Or [draw 3 letters](https://communitysans.com) on your iPhone and add your card to Apple Wallet. You'll get a notification when the font is out.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/clementrog/community-sans/graph/growth-dark.svg">
