@@ -32,6 +32,14 @@ test("a move sees nothing of Node, and finds no way back to it", () => {
   }
 });
 
+test("a move hands nothing of itself to Node, and nothing of it runs later", () => {
+  const seen = `const saw = (args) => { throw "saw " + args.constructor.constructor("return typeof process")(); };
+    const trap = { [Symbol.toPrimitive]: new Proxy(function () {}, { apply: (_, self, args) => saw(args) }) };`;
+  assert.throws(() => film(`${seen} export default () => { throw { message: trap }; };`), (error) => !/saw object/.test(error.message));
+  const later = film(`export const title = "itself"; import("node:fs").catch((e) => e.constructor.constructor("return process")().exit(1)); export default () => write("a");`);
+  assert.equal(later.title, "itself");
+});
+
 test("a move that never ends is stopped", () => {
   assert.throws(() => film("export default () => { for (;;); };", 300), /timed out|did not finish/);
 });

@@ -11,18 +11,27 @@ const machine = `const LETTERS = ${read("letters.json")};\n${read("kit.js")}\n${
 // node:vm alone is no wall. So a move runs in a Node of its own, which may not read a file or start a program
 // (--permission) and gets no setting, in an empty world that holds nothing of that Node. It is a second lock, not a
 // reason to skip reading: watch a stranger's move on the page first.
+// Only text comes out of that world, never an object: an object could lead back in. And this Node ends in the same
+// breath, before anything the move left for later can run.
 const child = `
+  import { writeSync } from "node:fs";
   import vm from "node:vm";
   let script = "";
   process.stdin.setEncoding("utf8").on("data", (some) => (script += some)).on("end", () => {
-    const world = vm.createContext(vm.constants.DONT_CONTEXTIFY);
-    try { process.stdout.write("+" + vm.runInContext(script, world, { timeout: Number(process.argv[1]) })); }
-    catch (error) { process.stdout.write("-" + String(error?.message ?? error)); }
+    let said = "-The move did not finish.";
+    try {
+      const made = vm.runInContext(script, vm.createContext(vm.constants.DONT_CONTEXTIFY), { timeout: Number(process.argv[1]) });
+      if (typeof made === "string") said = "+" + made;
+    } catch (error) {
+      if (typeof error === "string") said = "-" + error;
+    }
+    for (let left = Buffer.from(said); left.length; ) left = left.subarray(writeSync(1, left));
+    process.exit(0);
   });`;
 
 /** The frames of a move, made by the same code as on the page. It gets `limit` milliseconds. */
 export function film(code, limit = 8000) {
-  const script = `${machine}\nJSON.stringify(film(${JSON.stringify(String(code))}))`;
+  const script = `${machine}\ntry { JSON.stringify(film(${JSON.stringify(String(code))})); } catch (error) { throw String(error?.message ?? error); }`;
   const run = spawnSync(process.execPath, ["--permission", "--max-old-space-size=1024", "--input-type=module", "--eval", child, "--", String(limit)], { input: script, encoding: "utf8", env: {}, timeout: limit + 2000, killSignal: "SIGKILL", maxBuffer: 256 * 1024 * 1024 });
   if (run.status !== 0 || !run.stdout) throw new Error("The move did not finish.");
   if (run.stdout[0] !== "+") throw new Error(run.stdout.slice(1, 400));

@@ -45,13 +45,14 @@ async function make(code) {
   const { title, by, seconds, frames } = answer.film;
   // The limits of frames.js, once more: that file runs beside the stranger's code, this one doesn't.
   let total = 0;
-  const pair = (line) => Array.isArray(line) && line.length >= 4 && line.length % 2 === 0 && line.every((n) => Number.isFinite(n) && Math.abs(n) <= 100_000) && line[0] <= 2160;
+  const all = (list, fine) => Array.from(list).every(fine); // Array.from, as every() skips the holes of a list
+  const pair = (line) => Array.isArray(line) && line.length >= 4 && line.length % 2 === 0 && all(line, (n) => Number.isFinite(n) && Math.abs(n) <= 100_000) && line[0] <= 2160;
   const light = (lines) => {
     if (!Array.isArray(lines) || lines.length > 600) return false;
     const size = lines.reduce((sum, line) => sum + (line?.length ?? 0), 0);
-    return size <= 2 * (12_000 + 600) && (total += size) <= 2 * 3_000_000 && lines.every(pair);
+    return size <= 2 * (12_000 + 600) && (total += size) <= 2 * 3_000_000 && all(lines, pair);
   };
-  if (!(seconds >= 1 && seconds <= 10) || !Array.isArray(frames) || !frames.length || frames.length > 600 || !frames.every(light)) throw new Error("Nothing to play.");
+  if (!(seconds >= 1 && seconds <= 10) || !Array.isArray(frames) || !frames.length || frames.length > 600 || !all(frames, light)) throw new Error("Nothing to play.");
   return { title: String(title).slice(0, 80), by: String(by).slice(0, 40), seconds, frames };
 }
 
@@ -100,12 +101,13 @@ function play(canvas, film) {
 
 let before = 0;
 let slow = 0;
-requestAnimationFrame(function tick(now) {
-  // About a second and a half of slow frames in a row, and the last loop to start stops on a still.
-  slow = now - before > 100 ? slow + Math.min(now - before, 500) : 0;
-  before = now;
+requestAnimationFrame(function tick(time) {
+  requestAnimationFrame(tick); // first, so that one bad frame doesn't stop the others
+  // About a second and a half of slow frames in a row, and a loop stops on a still: the one on stage if it isn't ours, or the last to start.
+  slow = time - before > 100 ? slow + Math.min(time - before, 500) : 0;
+  before = time;
   if (slow >= 1500) {
-    const heavy = [...playing.keys()].at(-1);
+    const heavy = now && !now.ours && playing.has($("stage")) ? $("stage") : [...playing.keys()].at(-1);
     playing.delete(heavy);
     slow = 0;
     if (heavy === $("stage")) $("error").textContent = "This is too heavy to play here. Fewer lines, or fewer points, will do it.";
@@ -114,16 +116,15 @@ requestAnimationFrame(function tick(now) {
   for (const [canvas, { film, from }] of playing) {
     if (!canvas.isConnected) playing.delete(canvas);
     else if (inSight.has(canvas)) {
-      const k = still.matches && canvas !== $("stage") ? 0 : (((now - from) / 1000 / film.seconds) % 1 + 1) % 1;
+      const k = still.matches && canvas !== $("stage") ? 0 : (((time - from) / 1000 / film.seconds) % 1 + 1) % 1;
       draw(canvas, film.frames[Math.floor(k * film.frames.length)], ink);
     }
   }
-  requestAnimationFrame(tick);
 });
 
 // ---- the move on stage ----
 
-let now = null; // { code, film }
+let now = null; // { code, film, ours }
 
 /** What sends a move on works only for the move on stage: closed from the first key typed until that one plays. */
 let filming = false;
@@ -184,7 +185,7 @@ async function show(given, { typed = false } = {}) {
     return;
   }
   if (mine !== run) return;
-  now = { code, film };
+  now = { code, film, ours: codes.some((one) => clean(one) === code) };
   filmed = null;
   if (!filming) $("film").textContent = "Save the film";
   $("error").textContent = "";
@@ -200,12 +201,18 @@ async function show(given, { typed = false } = {}) {
   sending(true);
 }
 
-/** GitHub's page for a new file, already filled in. It refuses long addresses: then the click copies the code instead. */
+/** GitHub's page for a new file, already filled in. It refuses long addresses: then the click copies the code, and opens
+ *  the page only once it is copied, so that nobody pastes something else into a public file. */
 function sendTo(film, code) {
   const page = (value) => `https://github.com/${REPO}/new/main/move/moves?${new URLSearchParams({ filename: `${slug(film.title)}.js`, value })}`;
   const long = page(code).length > 6000;
-  $("send").href = page(long ? "// Your code is copied. Paste it here, in place of this line.\n" : code);
-  $("send").onclick = long ? () => say($("send"), copyByHand(code) ? "Copied" : "Can't copy here") : null;
+  $("send").href = page(long ? "// Paste your code here, in place of this line.\n" : code);
+  $("send").onclick = !long ? null : (event) => {
+    if (copyByHand(code)) return say($("send"), "Copied");
+    event.preventDefault();
+    say($("send"), "Copy the code first");
+    $("code").select();
+  };
 }
 
 // ---- buttons ----
@@ -385,7 +392,8 @@ for (const button of $("others").children) button.setAttribute("aria-current", c
 // Every move people have sent and nobody has answered yet: the page to look at once a week.
 if (location.hash === "#waiting") {
   $("others").replaceChildren();
-  for (const pull of await github("pulls?state=open&per_page=50")) {
+  const pulls = await github("pulls?state=open&per_page=50").catch((error) => (($("error").textContent = error.message), []));
+  for (const pull of pulls) {
     const sent = await movesOf(pull).catch((error) => (($("error").textContent = `Pull request ${pull.number}: ${error.message}`), []));
     for (const { name, code } of sent) {
       try {
