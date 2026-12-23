@@ -12,7 +12,7 @@ You can also open a pull request with one file in [`moves/`](moves), named after
 
 To see any pull request play, open `https://communitysans.com/move#pr=` with its number at the end.
 
-The name you type becomes part of the file, which is public and under the repository's MIT license. The best ones join the page.
+The name you type becomes part of the file, which is public and under the repository's MIT license. The best ones join the page: their file goes in `moves/`, and its name in [`moves/list.json`](moves/list.json), which is the order of the page.
 
 ## What a move is
 

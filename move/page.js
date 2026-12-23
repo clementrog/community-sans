@@ -37,7 +37,7 @@ let asked = 0;
 async function make(code) {
   const id = ++asked;
   const script = await machine;
-  await ready;
+  await Promise.race([ready, new Promise((_, stop) => setTimeout(stop, 12_000, new Error("The page didn't load in full. Reload it.")))]);
   const answer = await new Promise((resolve) => {
     waiting.set(id, resolve);
     // The cage stops a slow move by itself. This is for a cage that never answers.
@@ -402,8 +402,10 @@ async function open() {
   if (wrong) $("error").textContent = wrong;
 }
 
-const names = JSON.parse(await text("moves/list.json"));
-const codes = await Promise.all(names.map((name) => text(`moves/${name}.js`)));
+// A loop that can't be read is left out, and the others play.
+const listed = await Promise.all(JSON.parse(await text("moves/list.json")).map(async (name) => [name, await text(`moves/${name}.js`).catch((error) => console.error(name, error))]));
+const names = listed.filter(([, code]) => code).map(([name]) => name);
+const codes = listed.map(([, code]) => code).filter(Boolean);
 asking();
 // The stage first, the others behind it.
 if (location.hash && !names.includes(location.hash.slice(1))) open();
