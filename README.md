@@ -18,6 +18,13 @@ People draw one letter at a time, with a finger on their phone. Each letter of t
 
 Version 1.0 comes out on 1 January 2027, free for any use. To get it that day, watch this repo (Watch, Custom, Releases).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/clementrog/community-sans/graph/growth-dark.svg">
+  <img alt="A graph of how many drawings people have sent since 17 December 2026, with the number so far." src="https://raw.githubusercontent.com/clementrog/community-sans/graph/growth.svg" width="100%">
+</picture>
+
+The lines of this graph are dashes and slashes people drew. It is drawn again every hour.
+
 ## How a letter is made
 
 <picture>
