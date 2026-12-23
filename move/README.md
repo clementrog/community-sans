@@ -1,6 +1,6 @@
 # Make them move
 
-Loops made with the letters of Community Sans. [Play them, and make yours](https://clementrog.github.io/community-sans/move/).
+Loops made with the letters of Community Sans. [Play them, and make yours](https://communitysans.com/move).
 
 You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste the answer, and it plays.
 
@@ -10,7 +10,7 @@ Post it on X and tag [@clementrog](https://x.com/clementrog) and [@community_san
 
 You can also open a pull request with one file in [`moves/`](moves), named after your loop.
 
-To see any pull request play, open `https://clementrog.github.io/community-sans/move/#pr=` with its number at the end.
+To see any pull request play, open `https://communitysans.com/move#pr=` with its number at the end.
 
 The name you type becomes part of the file, which is public and under the repository's MIT license. The best ones join the page.
 

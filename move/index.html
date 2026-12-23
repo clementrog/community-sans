@@ -3,21 +3,42 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' https://communitysans.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; base-uri 'self'; form-action 'none'" />
     <meta name="referrer" content="no-referrer" />
     <title>Make them move · Community Sans</title>
     <meta name="description" content="A free font drawn by everyone. Now make its letters move." />
     <meta property="og:title" content="You drew the letters. Now make them move." />
     <meta property="og:description" content="A free font drawn by everyone. Now make its letters move." />
-    <meta property="og:image" content="https://clementrog.github.io/community-sans/move/card.png" />
+    <meta property="og:image" content="https://communitysans.com/font/move/card.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://communitysans.com/move" />
+    <link rel="preload" href="https://communitysans.com/font/community-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="page.css" />
     <script type="module" src="page.js"></script>
   </head>
   <body>
     <header>
       <a class="name" href="https://communitysans.com">Community Sans</a>
-      <a class="quiet" href="https://github.com/clementrog/community-sans">GitHub</a>
+      <button class="lines" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
+      <!-- The site's own menu, in English like this page. -->
+      <div id="menu" popover>
+        <div class="bar">
+          <span class="name">Community Sans</span>
+          <button class="lines" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
+        </div>
+        <nav>
+          <a class="wide" href="https://communitysans.com/">Every drawing</a>
+          <a href="https://communitysans.com/letters">All letters</a>
+          <a href="https://communitysans.com/history">History</a>
+          <a href="https://communitysans.com/contributors">Contributors</a>
+          <a href="https://communitysans.com/move" aria-current="page">Make letters move <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></a>
+          <a href="https://communitysans.com/manifesto">Builder notes</a>
+        </nav>
+        <div class="foot">
+          <a href="https://github.com/clementrog/community-sans" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></a>
+          <a href="https://x.com/clementrog" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg></a>
+        </div>
+      </div>
     </header>
 
     <main>
@@ -61,9 +82,9 @@
       </section>
     </main>
 
-    <nav aria-labelledby="more">
+    <section class="loops" aria-labelledby="more">
       <h2 id="more">Loops so far</h2>
       <div id="others"></div>
-    </nav>
+    </section>
   </body>
 </html>

@@ -2,7 +2,7 @@
 // A move's code never runs here. It runs in cage.html, and only its lines come back.
 
 const REPO = "clementrog/community-sans";
-const PAGE = "https://clementrog.github.io/community-sans/move/";
+const PAGE = "https://communitysans.com/move";
 const STAGE = 1080;
 const $ = (id) => document.getElementById(id);
 const text = async (url, options) => {
@@ -10,6 +10,9 @@ const text = async (url, options) => {
   if (!res.ok) throw new Error(`${url} answered ${res.status}`);
   return res.text();
 };
+
+// The site passes on the files that GitHub Pages serves. Whoever comes to those goes to the site, loop included.
+if (["clementrog.github.io", "clementrog.com"].includes(location.hostname)) location.replace(PAGE + location.hash);
 
 // ---- the cage ----
 
@@ -202,7 +205,9 @@ async function show(given, { mine = false } = {}) {
   mark();
   const link = await linkTo(code);
   if (turn !== run) return;
-  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${film.title ? `${quoted(film.title)}, ` : ""}with letters drawn by everyone. @clementrog @community_sans`, url: link })}`;
+  const long = link.length > 4000; // X makes no link of an address over 4,096
+  if (long && mine) $("error").textContent = "This loop is too long for a link on X. Save the film, and add it to your post.";
+  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${film.title ? `${quoted(film.title)}, ` : ""}with letters drawn by everyone. @clementrog @community_sans`, ...(!long && { url: link }) })}`;
   sending(true);
 }
 
@@ -341,7 +346,7 @@ function tile(name, move) {
   const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 480 });
   button.append(canvas, Object.assign(document.createElement("span"), { textContent: quoted(move.film.title || name) }));
   button.onclick = () => {
-    history.replaceState(null, "", `#${name}`);
+    history.replaceState(null, "", `${location.pathname}#${name}`); // the whole path: on the site, <base> is another folder
     show(move.code);
     scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
   };
