@@ -6,7 +6,9 @@ You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste t
 
 ## Send yours
 
-One file in [`moves/`](moves), named after your loop, is the whole pull request. "Send it on GitHub" on the page makes it for you.
+"Send it on GitHub" on the page opens a new file with your loop in it. You need a GitHub account. If GitHub asks you to fork the repository, say yes. Then press "Commit changes" and "Propose changes", and open the pull request it offers you.
+
+By hand, it's one file in [`moves/`](moves), named after your loop.
 
 To see any pull request play, open `https://clementrog.github.io/community-sans/move/#pr=` with its number at the end.
 
@@ -28,7 +30,7 @@ export default function move(t) {
 
 `t` goes from 0 to 1, then starts again, so the end has to look like the start. What you can use (`write`, `turn`, `part`, `mix`…) is in [`kit.js`](kit.js), and [`prompt.txt`](prompt.txt) explains it the way we explain it to an AI.
 
-A move can only return lines. It runs in a locked frame with no network, nothing of the page and 6 seconds to answer, so you can play a stranger's.
+On the page, a move can only return lines. It runs in a locked frame, with no network, nothing of the page and 6 seconds to answer. A stranger's move can't read or send anything of yours. A nasty one can still slow your tab down, or crash it. Then close it.
 
 ## Check it
 
@@ -36,4 +38,4 @@ A move can only return lines. It runs in a locked frame with no network, nothing
 node move/run.mjs move/moves/go.js
 ```
 
-It says if the loop plays and how far its last frame is from its first.
+It says if the loop plays and how far its last frame is from its first. This runs the file on your computer, so do it with your own moves, and play other people's on the page.

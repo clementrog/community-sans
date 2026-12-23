@@ -1,7 +1,7 @@
 // Runs a move and returns its frames: plain numbers, checked. Also a plain script, after kit.js.
 
 const FPS = 60;
-const MOST = { seconds: 10, lines: 600, points: 12000 };
+const MOST = { seconds: 10, lines: 600, points: 12_000, total: 3_000_000, width: 2160, far: 100_000 };
 
 /** A move's file, as a function of t with its title, its author and its length. */
 function read(code) {
@@ -24,10 +24,12 @@ function frame(play, t) {
   let points = 0;
   return lines.map((line) => {
     if (!Array.isArray(line.points)) throw new Error("move(t) must return lines, such as write(\"go\").");
+    if (!line.points.length || !line.points.every((p) => Array.isArray(p) && p.length === 2)) throw new Error("Every line needs points, and every point is [x, y].");
     if ((points += line.points.length) > MOST.points) throw new Error(`Too many points in one frame: ${MOST.points} at most.`);
     const flat = [Math.max(0, Number(line.width ?? 20)), clamp(Number(line.ink ?? 1)), ...line.points.flat()].map((n) => Math.round(n * 10) / 10);
     flat[1] = clamp(Number(line.ink ?? 1));
     if (!flat.every(Number.isFinite)) throw new Error(`A line holds something that is not a number, at t = ${t.toFixed(2)}.`);
+    if (flat[0] > MOST.width || flat.some((n) => Math.abs(n) > MOST.far)) throw new Error("A line is too wide or too far away.");
     return flat;
   });
 }
@@ -35,7 +37,12 @@ function frame(play, t) {
 function film(code) {
   const { play, seconds, title, by } = read(code);
   const count = Math.round(seconds * FPS);
-  return { title, by, seconds, frames: Array.from({ length: count }, (_, i) => frame(play, i / count)) };
+  const frames = [];
+  for (let i = 0, total = 0; i < count; i++) {
+    frames.push(frame(play, i / count));
+    if ((total += frames[i].reduce((sum, line) => sum + line.length, 0)) > 2 * MOST.total) throw new Error("Too many points in all. A shorter loop, or fewer lines, will do it.");
+  }
+  return { title, by, seconds, frames };
 }
 
 const KIT = [STAGE, LETTERS, write, letter, shift, turn, grow, box, along, even, part, mix, mixed, clamp, between, ease, wave, random];

@@ -1,17 +1,32 @@
 // Runs moves in Node, with nothing to install:
-//   node move/run.mjs                checks every move
-//   node move/run.mjs moves/go.js    checks one
-import { readFileSync, readdirSync } from "node:fs";
+//   node move/run.mjs                     checks the moves of the page
+//   node move/run.mjs move/moves/go.js    checks one
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const machine = `const LETTERS = ${read("letters.json")};\n${read("kit.js")}\n${read("frames.js")}`;
 
-/** The frames of a move, made by the same code as on the page. It gets 10 seconds and nothing of Node. */
-export function film(code) {
-  const world = vm.createContext({ code }, { codeGeneration: { strings: true, wasm: false } });
-  return JSON.parse(vm.runInContext(`${machine}\nJSON.stringify(film(code))`, world, { timeout: 10_000 }));
+// node:vm alone is no wall. So a move runs in a Node of its own, which may not read a file or start a program
+// (--permission) and gets no setting, in an empty world that holds nothing of that Node. It is a second lock, not a
+// reason to skip reading: watch a stranger's move on the page first.
+const child = `
+  import vm from "node:vm";
+  let script = "";
+  process.stdin.setEncoding("utf8").on("data", (some) => (script += some)).on("end", () => {
+    const world = vm.createContext(vm.constants.DONT_CONTEXTIFY);
+    try { process.stdout.write("+" + vm.runInContext(script, world, { timeout: Number(process.argv[1]) })); }
+    catch (error) { process.stdout.write("-" + String(error?.message ?? error)); }
+  });`;
+
+/** The frames of a move, made by the same code as on the page. It gets `limit` milliseconds. */
+export function film(code, limit = 8000) {
+  const script = `${machine}\nJSON.stringify(film(${JSON.stringify(String(code))}))`;
+  const run = spawnSync(process.execPath, ["--permission", "--max-old-space-size=1024", "--input-type=module", "--eval", child, "--", String(limit)], { input: script, encoding: "utf8", env: {}, timeout: limit + 2000, killSignal: "SIGKILL", maxBuffer: 256 * 1024 * 1024 });
+  if (run.status !== 0 || !run.stdout) throw new Error("The move did not finish.");
+  if (run.stdout[0] !== "+") throw new Error(run.stdout.slice(1, 400));
+  return JSON.parse(run.stdout.slice(1));
 }
 
 /** How far the last frame is from the first, in pixels, for what shows on the stage. Infinity when their lines differ. */
@@ -23,9 +38,10 @@ export function jump({ frames }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const files = process.argv[2] ? [process.argv[2]] : readdirSync(new URL("moves/", import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `moves/${f}`);
-  for (const file of files) {
-    const made = film(readFileSync(process.argv[2] && !file.startsWith("moves/") ? file : new URL(file, import.meta.url), "utf8"));
+  const files = process.argv[2] ? [process.argv[2]] : JSON.parse(read("moves/list.json")).map((name) => fileURLToPath(new URL(`moves/${name}.js`, import.meta.url)));
+  for (const path of files) {
+    const made = film(readFileSync(path, "utf8"));
+    const file = path.split("/").at(-1);
     const end = jump(made);
     console.log(`${file}: "${made.title}" by ${made.by || "nobody yet"}, ${made.seconds} s, last frame ${end === Infinity ? "has other lines than the first" : `${Math.round(end)} px from the first`}`);
   }

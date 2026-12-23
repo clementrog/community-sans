@@ -2,18 +2,21 @@
 <meta charset="utf-8" />
 <!-- Where a stranger's code runs. The page loads this file in a frame with sandbox="allow-scripts": no address of its
      own, no storage, no network, nothing of the page. The code itself runs in a worker, which is stopped when it takes
-     too long. Only its answer leaves, and page.js checks it again. -->
+     too long. Only its answer leaves, and page.js checks it. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:" />
 <script>
   const LIMIT = 6000;
-  addEventListener("message", ({ data, source }) => {
-    if (source !== parent) return;
+  // Opened any other way than in the page's locked frame, it runs nothing: it would have the site's own address.
+  if (self.origin !== "null" || parent === self) throw new Error("This file only works inside the page.");
+  const page = location.origin; // where this file comes from, which a locked frame still knows
+  addEventListener("message", ({ data, source, origin }) => {
+    if (source !== parent || origin !== page) return;
     const { id, machine, code } = data;
-    const answer = (made) => {
+    const answer = ({ film, error } = {}) => {
       clearTimeout(timer);
       worker.terminate();
       URL.revokeObjectURL(url);
-      parent.postMessage({ id, ...made }, "*");
+      parent.postMessage({ id, film, error }, page);
     };
     const script = `${machine}
       onmessage = ({ data }) => {
@@ -23,9 +26,9 @@
     const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
     const worker = new Worker(url);
     const timer = setTimeout(() => answer({ error: "This takes too long to make. Fewer lines, or fewer points, will do it." }), LIMIT);
-    worker.onmessage = ({ data }) => answer(data);
+    worker.onmessage = ({ data }) => answer(data ?? {});
     worker.onerror = (event) => answer({ error: String(event.message || "This code can't be read.").slice(0, 300) });
     worker.postMessage(code);
   });
-  parent.postMessage({ ready: true }, "*");
+  parent.postMessage({ ready: true }, page);
 </script>

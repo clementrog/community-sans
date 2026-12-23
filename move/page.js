@@ -37,12 +37,21 @@ async function make(code) {
   await ready;
   const answer = await new Promise((resolve) => {
     waiting.set(id, resolve);
+    // The cage stops a slow move by itself. This is for a cage that never answers.
+    setTimeout(() => waiting.delete(id) && resolve({ error: "This takes too long to make." }), 12_000);
     cage.contentWindow.postMessage({ id, machine: script, code }, "*");
   });
   if (answer.error || !answer.film) throw new Error(String(answer.error ?? "Nothing came back."));
   const { title, by, seconds, frames } = answer.film;
-  const fine = seconds >= 1 && seconds <= 10 && Array.isArray(frames) && frames.length > 0 && frames.length <= 600;
-  if (!fine || !frames.every((lines) => Array.isArray(lines) && lines.length <= 600 && lines.every((line) => Array.isArray(line) && line.length >= 4 && line.every(Number.isFinite)))) throw new Error("Nothing to play.");
+  // The limits of frames.js, once more: that file runs beside the stranger's code, this one doesn't.
+  let total = 0;
+  const pair = (line) => Array.isArray(line) && line.length >= 4 && line.length % 2 === 0 && line.every((n) => Number.isFinite(n) && Math.abs(n) <= 100_000) && line[0] <= 2160;
+  const light = (lines) => {
+    if (!Array.isArray(lines) || lines.length > 600) return false;
+    const size = lines.reduce((sum, line) => sum + (line?.length ?? 0), 0);
+    return size <= 2 * (12_000 + 600) && (total += size) <= 2 * 3_000_000 && lines.every(pair);
+  };
+  if (!(seconds >= 1 && seconds <= 10) || !Array.isArray(frames) || !frames.length || frames.length > 600 || !frames.every(light)) throw new Error("Nothing to play.");
   return { title: String(title).slice(0, 80), by: String(by).slice(0, 40), seconds, frames };
 }
 
@@ -82,13 +91,25 @@ const sight = new IntersectionObserver((entries) => entries.forEach(({ target, i
 const inkNow = () => (dark.matches ? "#fafafa" : "#0a0a0a");
 
 function play(canvas, film) {
+  playing.delete(canvas); // so that the last one to start is the last in the list
   playing.set(canvas, { film, from: performance.now() });
   // Out of sight, it waits on a frame from its middle.
   draw(canvas, film.frames[film.frames.length >> 1], inkNow());
   sight.observe(canvas);
 }
 
+let before = 0;
+let slow = 0;
 requestAnimationFrame(function tick(now) {
+  // About a second and a half of slow frames in a row, and the last loop to start stops on a still.
+  slow = now - before > 100 ? slow + Math.min(now - before, 500) : 0;
+  before = now;
+  if (slow >= 1500) {
+    const heavy = [...playing.keys()].at(-1);
+    playing.delete(heavy);
+    slow = 0;
+    if (heavy === $("stage")) $("error").textContent = "This is too heavy to play here. Fewer lines, or fewer points, will do it.";
+  }
   const ink = inkNow();
   for (const [canvas, { film, from }] of playing) {
     if (!canvas.isConnected) playing.delete(canvas);
@@ -103,6 +124,18 @@ requestAnimationFrame(function tick(now) {
 // ---- the move on stage ----
 
 let now = null; // { code, film }
+
+/** What sends a move on works only for the move on stage: closed from the first key typed until that one plays. */
+let filming = false;
+function sending(open) {
+  for (const id of ["post", "send"]) {
+    $(id).setAttribute("aria-disabled", !open);
+    if (!open) $(id).removeAttribute("href");
+  }
+  $("link").disabled = !open;
+  $("film").disabled = !open || filming;
+}
+sending(false);
 
 const slug = (title) => title.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "my-move";
 
@@ -137,7 +170,12 @@ let run = 0;
 async function show(given, { typed = false } = {}) {
   const mine = ++run;
   const code = clean(given);
-  if (!typed) $("code").value = code;
+  sending(false);
+  if (!typed) {
+    clearTimeout(typing);
+    typing = undefined;
+    $("code").value = code;
+  }
   let film;
   try {
     film = await make(code);
@@ -147,6 +185,8 @@ async function show(given, { typed = false } = {}) {
   }
   if (mine !== run) return;
   now = { code, film };
+  filmed = null;
+  if (!filming) $("film").textContent = "Save the film";
   $("error").textContent = "";
   if (document.activeElement !== $("name")) $("name").value = film.by;
   play($("stage"), film);
@@ -156,7 +196,16 @@ async function show(given, { typed = false } = {}) {
   const link = await linkTo(code);
   if (mine !== run) return;
   $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${film.title ? `"${film.title}", ` : ""}with letters drawn by everyone. @clementrog`, url: link })}`;
-  $("send").href = `https://github.com/${REPO}/new/main/move/moves?${new URLSearchParams({ filename: `${slug(film.title)}.js`, value: code })}`;
+  sendTo(film, code);
+  sending(true);
+}
+
+/** GitHub's page for a new file, already filled in. It refuses long addresses: then the click copies the code instead. */
+function sendTo(film, code) {
+  const page = (value) => `https://github.com/${REPO}/new/main/move/moves?${new URLSearchParams({ filename: `${slug(film.title)}.js`, value })}`;
+  const long = page(code).length > 6000;
+  $("send").href = page(long ? "// Your code is copied. Paste it here, in place of this line.\n" : code);
+  $("send").onclick = long ? () => say($("send"), copyByHand(code) ? "Copied" : "Can't copy here") : null;
 }
 
 // ---- buttons ----
@@ -167,7 +216,7 @@ function say(button, words) {
   clearTimeout(button.wait);
   button.wait = setTimeout(() => (button.textContent = button.dataset.words), 1800);
 }
-/** For a page without https, where the clipboard is closed. */
+/** Copies at once, also on a page without https, where the clipboard is closed. */
 function copyByHand(words) {
   const box = Object.assign(document.createElement("textarea"), { value: words });
   document.body.append(box);
@@ -209,12 +258,18 @@ $("name").oninput = () => {
 
 let typing;
 $("code").oninput = () => {
+  run++; // whatever was being made is out of date
+  sending(false);
   clearTimeout(typing);
   typing = setTimeout(() => show($("code").value, { typed: true }), 400);
 };
 
+let filmed = null; // the film of the move on stage, once made on a phone
+const share = () => navigator.share({ files: [filmed] }).catch(() => {});
+$("film").onclick = () => (filmed ? share() : record());
+
 /** The loop as a film, drawn once in real time: at least 5 seconds, so a short loop comes round again. */
-$("film").onclick = async () => {
+async function record() {
   if (!now) return;
   const { film } = now;
   const button = $("film");
@@ -227,7 +282,7 @@ $("film").onclick = async () => {
   const parts = [];
   recorder.ondataavailable = ({ data }) => parts.push(data);
   const done = new Promise((resolve) => (recorder.onstop = resolve));
-  button.disabled = true;
+  button.disabled = filming = true;
   recorder.start();
   const from = performance.now();
   await new Promise((resolve) => {
@@ -241,19 +296,21 @@ $("film").onclick = async () => {
   });
   recorder.stop();
   await done;
-  button.disabled = false;
+  filming = false;
+  button.disabled = $("link").disabled;
   button.textContent = "Save the film";
   const file = new File(parts, `${slug(film.title)}.${type.includes("mp4") ? "mp4" : "webm"}`, { type: type.split(";")[0] });
   // A phone saves a film through its share sheet, a computer in its downloads.
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    if (now.film !== film) return; // another move is on stage by now
+    filmed = file;
     button.textContent = "Share the film";
-    button.onclick = () => navigator.share({ files: [file] }).catch(() => {});
     return;
   }
   const url = URL.createObjectURL(file);
   Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-};
+}
 
 // ---- which move ----
 
@@ -263,8 +320,8 @@ function tile(name, move) {
   const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 480 });
   button.append(canvas, Object.assign(document.createElement("span"), { textContent: move.film.title || name }));
   button.onclick = () => {
-    if (location.hash === `#${name}`) show(move.code);
-    else location.hash = name;
+    history.replaceState(null, "", `#${name}`);
+    show(move.code);
     scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
   };
   $("others").append(button);
@@ -274,27 +331,31 @@ function tile(name, move) {
 const github = async (path) => JSON.parse(await text(`https://api.github.com/repos/${REPO}/${path}`));
 
 /** The moves of a pull request, as { name, code }. */
-async function movesOf(number) {
-  const { head } = await github(`pulls/${number}`);
+async function movesOf({ number, head }) {
   const files = await github(`pulls/${number}/files?per_page=100`);
   const names = files.filter(({ filename, status }) => status !== "removed" && /^move\/moves\/[\w-]+\.js$/.test(filename)).slice(0, 6);
   return Promise.all(names.map(async ({ filename }) => ({ name: `pr=${number}`, code: await text(`https://raw.githubusercontent.com/${head.repo.full_name}/${head.sha}/${filename}`) })));
 }
 
 async function open() {
-  const hash = decodeURIComponent(location.hash.slice(1));
+  let hash = location.hash.slice(1);
+  let wrong = "";
   try {
-    if (hash.startsWith("code=")) return await show(await unpack(hash.slice(5)));
+    hash = decodeURIComponent(hash);
+    if (hash.startsWith("code=")) {
+      const code = await unpack(hash.slice(5)).catch(() => Promise.reject(new Error("This link is broken.")));
+      return await show(code);
+    }
     if (/^pr=\d+$/.test(hash)) {
-      const [first] = await movesOf(hash.slice(3));
+      const [first] = await movesOf(await github(`pulls/${hash.slice(3)}`));
       if (!first) throw new Error("No move in this pull request.");
       return await show(first.code);
     }
   } catch (error) {
-    $("error").textContent = error.message;
+    wrong = `${error instanceof URIError ? "This link is broken." : error.message} Here is one of ours.`;
   }
-  const move = ours.get(hash) ?? ours.values().next().value;
-  if (move) await show(move.code);
+  await show(ours.get(hash)?.code ?? codes[0]);
+  if (wrong) $("error").textContent = wrong;
 }
 
 const names = JSON.parse(await text("moves/list.json"));
@@ -324,8 +385,9 @@ for (const button of $("others").children) button.setAttribute("aria-current", c
 // Every move people have sent and nobody has answered yet: the page to look at once a week.
 if (location.hash === "#waiting") {
   $("others").replaceChildren();
-  for (const { number } of await github("pulls?state=open&per_page=30")) {
-    for (const { name, code } of await movesOf(number).catch(() => [])) {
+  for (const pull of await github("pulls?state=open&per_page=50")) {
+    const sent = await movesOf(pull).catch((error) => (($("error").textContent = `Pull request ${pull.number}: ${error.message}`), []));
+    for (const { name, code } of sent) {
       try {
         ours.set(name, { code, film: await make(code) });
         tile(name, ours.get(name));

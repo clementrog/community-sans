@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { film, jump } from "../move/run.mjs";
 
 const folder = new URL("../move/moves/", import.meta.url);
 const read = (file) => readFileSync(new URL(file, folder), "utf8");
 
-for (const file of readdirSync(folder).filter((name) => name.endsWith(".js"))) {
+// Only the moves someone has looked at and put on the page. A new file runs here once it is in the list.
+for (const file of [...JSON.parse(read("list.json")), "your-turn"].map((name) => `${name}.js`)) {
   test(`${file} plays, has a title, and its loop closes`, () => {
     const made = film(read(file));
     assert.ok(made.title);
@@ -14,10 +15,6 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith(".js"))) {
     assert.ok(jump(made) < 60, `the last frame is ${Math.round(jump(made))} px from the first`);
   });
 }
-
-test("every move on the page has its file", () => {
-  for (const name of JSON.parse(read("list.json"))) assert.ok(read(`${name}.js`));
-});
 
 test("a move that can't play says why", () => {
   assert.throws(() => film("const a = 1;"), /Nothing to play/);
@@ -27,7 +24,14 @@ test("a move that can't play says why", () => {
   assert.throws(() => film('export const seconds = 60; export default () => write("a");'), /1 to 10 seconds/);
 });
 
-test("a move sees nothing of Node", () => {
-  const made = film('export const title = [typeof process, typeof require, typeof fetch].join(); export default () => write("a");');
-  assert.equal(made.title, "undefined,undefined,undefined");
+test("a move sees nothing of Node, and finds no way back to it", () => {
+  const seen = (what) => film(`export const title = String(${what}); export default () => write("a");`).title;
+  assert.equal(seen("[typeof process, typeof require, typeof fetch]"), "undefined,undefined,undefined");
+  for (const way of ["globalThis.constructor", "(() => {}).constructor", "LETTERS.constructor.constructor", "Error.constructor"]) {
+    assert.match(seen(`(() => { try { return (${way}.constructor ?? ${way})("return typeof process")(); } catch { return "undefined"; } })()`), /undefined/);
+  }
+});
+
+test("a move that never ends is stopped", () => {
+  assert.throws(() => film("export default () => { for (;;); };", 300), /timed out|did not finish/);
 });
