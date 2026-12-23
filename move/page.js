@@ -81,13 +81,22 @@ function trace(pen, line) {
   pen.stroke();
 }
 
-function draw(canvas, lines, ink, paper) {
+/** Where a film comes from, small and light in its corner. The loop's lines pass over it. */
+function sign(pen) {
+  pen.font = '32px "Community Sans", "IBM Plex Sans", sans-serif';
+  pen.textAlign = "right";
+  pen.fillStyle = "#a3a3a3";
+  pen.fillText(PAGE.replace("https://", ""), STAGE - 40, STAGE - 40);
+}
+
+function draw(canvas, lines, ink, paper, signed) {
   const pen = canvas.getContext("2d");
   const k = canvas.width / STAGE;
   pen.setTransform(k, 0, 0, k, 0, 0);
   pen.globalAlpha = 1;
   if (paper) (pen.fillStyle = paper), pen.fillRect(0, 0, STAGE, STAGE);
   else pen.clearRect(0, 0, STAGE, STAGE);
+  if (signed) sign(pen);
   pen.strokeStyle = ink;
   pen.lineCap = pen.lineJoin = "round";
   for (const line of lines) if (line[0] > 0 && line[1] > 0) trace(pen, line);
@@ -342,7 +351,7 @@ async function record() {
   const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => window.MediaRecorder?.isTypeSupported(t));
   if (!type || !canvas.captureStream) return answer(button, "Can't film here", "Download the film");
   const length = film.seconds * Math.ceil(5 / film.seconds);
-  draw(canvas, film.frames[0], "#0a0a0a", "#fff");
+  draw(canvas, film.frames[0], "#0a0a0a", "#fff", true);
   const recorder = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: 12_000_000 });
   const parts = [];
   recorder.ondataavailable = ({ data }) => parts.push(data);
@@ -354,7 +363,7 @@ async function record() {
     (function shoot() {
       const seconds = (performance.now() - from) / 1000;
       if (seconds >= length) return resolve();
-      draw(canvas, film.frames[Math.floor(((seconds / film.seconds) % 1) * film.frames.length)], "#0a0a0a", "#fff");
+      draw(canvas, film.frames[Math.floor(((seconds / film.seconds) % 1) * film.frames.length)], "#0a0a0a", "#fff", true);
       put(button, "Filming, {seconds}", { seconds: Math.ceil(length - seconds) });
       requestAnimationFrame(shoot);
     })();
