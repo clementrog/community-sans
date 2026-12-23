@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="page.css" />
     <script type="module" src="page.js"></script>
   </head>
-  <body>
+  <body data-step="1">
     <header>
       <a class="name" href="https://communitysans.com">Community Sans</a>
       <button class="lines" type="button" popovertarget="menu" aria-label="Menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14" /></svg></button>
@@ -45,45 +45,62 @@
       <section class="stage">
         <div class="box"><canvas id="stage" width="1080" height="1080" role="img"></canvas></div>
         <p id="what"></p>
+        <p id="note" role="status"></p>
       </section>
 
       <section class="words">
-        <h1>You drew the letters. <span>Now make them move.</span></h1>
-        <p class="about">Community Sans is a free font drawn by everyone. Think of something its letters could do, and an AI turns it into a short loop. You don't need to code.</p>
-
-        <h2><span>1</span> <label for="idea">Write your idea</label></h2>
-        <textarea id="idea" rows="2" maxlength="600" placeholder="the t falls in love with the x"></textarea>
-        <details class="ask" id="ask">
-          <summary class="button dark"><span>Ask an AI</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg></summary>
-          <div class="list">
-            <a id="claude" target="_blank" rel="noopener">Claude</a>
-            <a id="chatgpt" target="_blank" rel="noopener">ChatGPT</a>
-            <button id="copy" type="button">Another AI <span>Copy the message</span></button>
-          </div>
-        </details>
-
-        <h2><span>2</span> <label for="code">Come back and paste the answer</label></h2>
-        <textarea id="code" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Everything the AI wrote back"></textarea>
-        <p class="quiet" id="error" role="status"></p>
-      </section>
-
-      <section class="share">
-        <h2><span>3</span> Share it</h2>
-        <p class="quiet">Post it on X and tag @clementrog and @community_sans, so I can review it for this page.</p>
-        <div class="made">
-          <label class="quiet" for="name">Your name</label>
-          <input id="name" maxlength="40" autocomplete="nickname" />
-          <div class="buttons">
-            <a class="button dark" id="post" target="_blank" rel="noopener">Post it on X</a>
-            <button class="link" id="film" type="button">Save the film</button>
-            <button class="link" id="link" type="button">Copy the link</button>
-          </div>
+        <div class="intro">
+          <h1>You drew the letters. <span>Now make them move.</span></h1>
+          <p class="about">Community Sans is a free font drawn by everyone. Think of something its letters could do, and an AI turns it into a short loop. You don't need to code.</p>
         </div>
+
+        <ol id="steps">
+          <li aria-current="step">
+            <h2><button type="button"><span>1</span> Write your idea</button></h2>
+            <div class="do">
+              <textarea id="idea" rows="3" maxlength="600" aria-label="Your idea" placeholder="the t falls in love with the x"></textarea>
+              <details class="ask" id="ask">
+                <summary class="button dark"><span>Ask an AI</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg></summary>
+                <div class="list">
+                  <a id="claude" target="_blank" rel="noopener">Claude</a>
+                  <a id="chatgpt" target="_blank" rel="noopener">ChatGPT</a>
+                  <button id="copy" type="button">Another AI <span>Copy the message</span></button>
+                </div>
+              </details>
+            </div>
+          </li>
+          <li>
+            <h2><button type="button"><span>2</span> Paste the AI's answer</button></h2>
+            <div class="do">
+              <textarea id="code" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="The AI's answer" placeholder="Everything the AI wrote back"></textarea>
+              <div class="buttons"><button class="button dark" id="play" type="button" disabled>Play it</button></div>
+              <p class="quiet" id="trouble" role="status"></p>
+            </div>
+          </li>
+          <li>
+            <h2><button type="button" disabled><span>3</span> Save and share it</button></h2>
+            <div class="do" id="unsaved">
+              <label class="quiet" for="name">Your name</label>
+              <div class="field"><input id="name" maxlength="40" autocomplete="nickname" /><button class="button dark" id="save" type="button">Save it</button></div>
+              <p class="quiet" id="refused" role="status">Once saved, anyone can watch it and use it.</p>
+            </div>
+            <div class="do" id="saved" hidden>
+              <label class="quiet" for="address">Saved. This link plays it:</label>
+              <div class="field"><input id="address" readonly /><button class="button" id="link" type="button">Copy</button></div>
+              <p>Post it on X and tag @clementrog and @community_sans, so I can see it and maybe pick it for the wall, with your name :)</p>
+              <div class="buttons">
+                <a class="button dark" id="post" target="_blank" rel="noopener">Post it on X</a>
+                <button class="link" id="film" type="button">Download the film</button>
+                <button class="link" id="again" type="button">Make another</button>
+              </div>
+            </div>
+          </li>
+        </ol>
       </section>
     </main>
 
     <section class="loops" aria-labelledby="more">
-      <h2 id="more">Loops so far</h2>
+      <h2 id="more">The wall</h2>
       <div id="others"></div>
     </section>
   </body>

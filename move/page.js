@@ -87,6 +87,7 @@ function draw(canvas, lines, ink, paper) {
 }
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+const phone = matchMedia("(max-width: 860px)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const playing = new Map(); // canvas → { film, from }
 const inSight = new Set();
@@ -114,7 +115,7 @@ requestAnimationFrame(function tick(time) {
     const heavy = now && !now.ours && playing.has($("stage")) ? $("stage") : [...playing.keys()].at(-1);
     playing.delete(heavy);
     slow = 0;
-    if (heavy === $("stage")) $("error").textContent = "This is too heavy to play here. Fewer lines, or fewer points, will do it.";
+    if (heavy === $("stage")) $("note").textContent = "This is too heavy to play here. Fewer lines, or fewer points, will do it.";
   }
   for (const [canvas, { film, from }] of playing) {
     if (!canvas.isConnected) playing.delete(canvas);
@@ -127,91 +128,41 @@ requestAnimationFrame(function tick(time) {
 
 // ---- the move on stage ----
 
-let now = null; // { code, film, ours, mine }, mine being the one this visitor pasted
-
-/** What shares a move works only for the move on stage: closed from the first key typed until that one plays. */
-let filming = false;
-function sending(open) {
-  $("post").setAttribute("aria-disabled", !open);
-  if (!open) $("post").removeAttribute("href");
-  $("link").disabled = !open;
-  $("film").disabled = !open || filming;
-}
-sending(false);
-
-const slug = (title) => title.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "my-move";
-
-/** A move's code inside a link: squeezed, then written with letters a link can hold. */
-async function pack(code) {
-  const bytes = new Uint8Array(await new Response(new Blob([code]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
-  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-async function unpack(packed) {
-  const bytes = Uint8Array.from(atob(packed.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
-  const parts = [];
-  for (let size = 0; ; ) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if ((size += value.length) > 100_000) throw new Error("This link is too long.");
-    parts.push(value);
-  }
-  return new Blob(parts).text();
-}
-
-const ours = new Map(); // name → { code, film }
-const linkTo = async (code) => {
-  const known = [...ours].find(([, move]) => clean(move.code) === code);
-  return PAGE + (known ? `#${known[0]}` : `#code=${await pack(code)}`);
-};
+let now = null; // what plays there: { code, film, ours }
+let mine = null; // the loop this visitor made: { code, film }, and its `id` once it is saved
 
 /** An answer pasted whole: only what is between its ``` marks, when it has some. */
 const clean = (code) => `${(code.match(/```\w*\n([\s\S]*?)```/)?.[1] ?? code).trim()}\n`;
-
 const quoted = (title) => `“${title || "untitled"}”`;
+/** “the H does push-ups” by Ada, the name in one piece. */
+const caption = (box, { title, by }) => box.replaceChildren(quoted(title), " ", Object.assign(document.createElement("i"), { textContent: by && `by ${by}`.replace(/ /g, "\u00a0") }));
 
-let run = 0;
-async function show(given, { mine = false } = {}) {
-  const turn = ++run;
-  const code = clean(given);
-  sending(false);
-  clearTimeout(typing);
-  let film;
-  try {
-    film = await make(code);
-  } catch (error) {
-    if (turn === run) $("error").textContent = !mine ? error.message : /\bexport\s+default\b/.test(code) ? `It doesn't play. Send this to the AI, and paste its new answer: ${error.message}` : "This isn't the answer. Copy everything the AI wrote back.";
-    return;
-  }
-  if (turn !== run) return;
-  now = { code, film, mine, ours: codes.some((one) => clean(one) === code) };
-  filmed = null;
-  if (!filming) $("film").textContent = "Save the film";
-  $("error").textContent = "";
-  const first = mine && !document.body.hasAttribute("data-made");
-  document.body.toggleAttribute("data-made", mine);
-  if (mine) {
-    if (document.activeElement !== $("name")) $("name").value = film.by;
-    turnOver(film, code);
-  }
-  if (first) {
-    if (matchMedia("(pointer: coarse)").matches) $("code").blur(); // the keyboard would hide the loop
-    $("code").scrollTop = 0;
-    scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
-  }
-  play($("stage"), film);
-  $("stage").setAttribute("aria-label", film.title);
-  $("what").replaceChildren(quoted(film.title), " ", Object.assign(document.createElement("span"), { textContent: film.by && `by ${film.by}` }));
+let turn = 0;
+function stage(move) {
+  turn++; // whatever a link was loading is out of date
+  now = move;
+  $("note").textContent = "";
+  play($("stage"), move.film);
+  $("stage").setAttribute("aria-label", move.film.title);
+  caption($("what"), move.film);
   mark();
-  const link = await linkTo(code);
-  if (turn !== run) return;
-  const long = link.length > 4000; // X makes no link of an address over 4,096
-  if (long && mine) $("error").textContent = "This loop is too long for a link on X. Save the film, and add it to your post.";
-  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${film.title ? `${quoted(film.title)}, ` : ""}with letters drawn by everyone. @clementrog @community_sans`, ...(!long && { url: link }) })}`;
-  sending(true);
 }
+/** On a phone, down to the loop, so that the step under it shows too. */
+const toTop = () => scrollTo({ top: phone.matches ? $("stage").closest("section").offsetTop - 6 : 0, behavior: still.matches ? "auto" : "smooth" });
 
-// ---- buttons ----
+// The page is at /move, and a saved loop at /move/<id>.
+const [, home, linked] = location.pathname.match(/^(.*?)(?:\/([\w-]{10}))?$/);
+const address = (rest = "") => history.replaceState(null, "", home + rest);
+
+// ---- the steps ----
+
+const steps = [...$("steps").children];
+const heads = steps.map((step) => step.querySelector("h2 button"));
+function step(n) {
+  document.body.dataset.step = n;
+  steps.forEach((one, i) => (i === n - 1 ? one.setAttribute("aria-current", "step") : one.removeAttribute("aria-current")));
+}
+heads.forEach((head, i) => (head.onclick = () => step(i + 1)));
 
 function say(button, words) {
   button.dataset.words ??= button.textContent;
@@ -228,12 +179,9 @@ function copyByHand(words) {
   box.remove();
   return done;
 }
-async function copy(button, words) {
-  const done = await navigator.clipboard?.writeText(words).then(() => true, () => false);
-  say(button, done || copyByHand(words) ? "Copied" : "Can't copy here");
-}
+const copy = async (words) => (await navigator.clipboard?.writeText(words).then(() => true, () => false)) || copyByHand(words);
 
-$("link").onclick = async () => now && copy($("link"), await linkTo(now.code));
+// 1. An idea, and an AI to write it.
 
 const [prompt, example] = [text("prompt.txt"), text("moves/go.js")];
 async function asking() {
@@ -244,17 +192,26 @@ async function asking() {
   return words;
 }
 $("idea").oninput = asking;
-$("copy").onclick = async () => {
-  away = true;
-  $("ask").open = false;
-  copy($("ask").querySelector("span"), await asking());
-};
 
-// Back from the AI with an answer, the next box is ready for it.
+// A phone may drop the page while its owner is at the AI's: it comes back to the same step.
 let away = false;
-$("claude").onclick = $("chatgpt").onclick = () => {
-  away = true;
+function leave() {
   $("ask").open = false;
+  $("trouble").textContent = "";
+  away = true;
+  try {
+    sessionStorage.setItem("move-idea", $("idea").value);
+  } catch {}
+}
+$("claude").onclick = $("chatgpt").onclick = () => {
+  leave();
+  setTimeout(() => step(2)); // once the link has opened
+};
+$("copy").onclick = async () => {
+  leave();
+  const done = await copy(await asking());
+  step(2);
+  $("trouble").textContent = done ? "The message is copied. Give it to your AI, then come back with its answer." : "Can't copy here. Try Claude or ChatGPT.";
 };
 addEventListener("pointerdown", ({ target }) => $("ask").contains(target) || ($("ask").open = false));
 addEventListener("keydown", ({ key }) => {
@@ -269,32 +226,97 @@ addEventListener("focus", () => {
   $("code").select();
 });
 
-// The name is a line of the code, so it goes wherever the move goes.
-$("name").oninput = () => {
-  const name = $("name").value.trim();
-  const code = $("code").value.replace(/^export\s+const\s+by\s*=.*\n?/m, "");
-  const line = name && `export const by = ${JSON.stringify(name)};\n`;
-  $("code").value = /^export\s+const\s+title\s*=.*\n/m.test(code) ? code.replace(/^export\s+const\s+title\s*=.*\n/m, (title) => title + line) : line + code;
-  $("code").oninput();
-};
+// 2. Its answer, played.
 
-let typing;
 $("code").oninput = () => {
-  run++; // whatever was being made is out of date
-  sending(false);
-  clearTimeout(typing);
-  $("error").textContent = "";
-  if ($("code").value.trim()) typing = setTimeout(() => show($("code").value, { mine: true }), 400);
+  $("play").disabled = !$("code").value.trim();
+  $("trouble").textContent = "";
+};
+$("play").onclick = async () => {
+  const code = clean($("code").value);
+  $("play").disabled = true;
+  $("trouble").textContent = "";
+  try {
+    mine = { code, film: await make(code) };
+  } catch (error) {
+    $("trouble").textContent = /\bexport\s+default\b/.test(code) ? `It doesn't play. Send this to the AI, and paste its new answer: ${error.message}` : "This isn't the answer. Copy everything the AI wrote back.";
+    return;
+  } finally {
+    $("play").disabled = false;
+  }
+  mine.film.by ||= $("name").value.trim(); // typed for the loop before
+  filmed = null;
+  if (!filming) $("film").textContent = "Download the film";
+  $("name").value = mine.film.by;
+  $("unsaved").hidden = false;
+  $("saved").hidden = true;
+  heads[2].disabled = false;
+  step(3);
+  heads[2].focus({ preventScroll: true }); // the button just pressed is gone
+  showMine();
 };
 
-let filmed = null; // the film of the move on stage, once made on a phone
+function showMine() {
+  address(mine.id && `/${mine.id}`);
+  stage(mine);
+  turnOver();
+  toTop();
+}
+
+// 3. Saved, it has a link of its own.
+
+$("name").oninput = () => {
+  mine.film.by = $("name").value.trim();
+  if (now === mine) caption($("what"), mine.film);
+};
+/** The name is a line of the code, so it goes wherever the loop goes. */
+function signed(code, name) {
+  const bare = code.replace(/^export\s+const\s+by\s*=.*\n?/m, "");
+  const line = name && `export const by = ${JSON.stringify(name)};\n`;
+  return /^export\s+const\s+title\s*=.*\n/m.test(bare) ? bare.replace(/^export\s+const\s+title\s*=.*\n/m, (title) => title + line) : line + bare;
+}
+$("save").onclick = async () => {
+  const made = mine;
+  const code = signed(made.code, made.film.by);
+  $("save").disabled = $("name").disabled = true;
+  const answer = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(15_000) })
+    .then((res) => res.json())
+    .catch(() => null);
+  $("save").disabled = $("name").disabled = false;
+  if (mine !== made) return;
+  if (!answer?.id) return void ($("refused").textContent = answer?.error ?? "Not saved. Try again.");
+  Object.assign(made, { code, id: answer.id });
+  const link = `${location.origin}${home}/${made.id}`;
+  $("address").value = link.replace(/^https?:\/\//, "");
+  $("link").onclick = async () => say($("link"), (await copy(link)) ? "Copied" : "Can't copy");
+  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${made.film.title ? `${quoted(made.film.title)}, ` : ""}with letters drawn by everyone. @clementrog @community_sans`, url: link })}`;
+  $("unsaved").hidden = true;
+  $("saved").hidden = false;
+  heads[2].focus({ preventScroll: true });
+  try {
+    sessionStorage.removeItem("move-idea");
+  } catch {}
+  showMine();
+};
+
+$("address").onfocus = () => $("address").select();
+
+$("again").onclick = () => {
+  $("idea").value = $("code").value = "";
+  $("play").disabled = true;
+  asking();
+  step(1);
+  $("idea").focus();
+};
+
+let filming = false;
+let filmed = null; // the film of `mine`, once made on a phone
 const share = () => navigator.share({ files: [filmed] }).catch(() => {});
 $("film").onclick = () => (filmed ? share() : record());
 
 /** The loop as a film, drawn once in real time: at least 5 seconds, so a short loop comes round again. */
 async function record() {
-  if (!now) return;
-  const { film } = now;
+  const { film } = mine;
   const button = $("film");
   const canvas = Object.assign(document.createElement("canvas"), { width: STAGE, height: STAGE });
   const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => window.MediaRecorder?.isTypeSupported(t));
@@ -319,13 +341,12 @@ async function record() {
   });
   recorder.stop();
   await done;
-  filming = false;
-  button.disabled = $("link").disabled;
-  button.textContent = "Save the film";
+  button.disabled = filming = false;
+  button.textContent = "Download the film";
   const file = new File(parts, `${slug(film.title)}.${type.includes("mp4") ? "mp4" : "webm"}`, { type: type.split(";")[0] });
   // A phone saves a film through its share sheet, a computer in its downloads.
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    if (now.film !== film) return; // another move is on stage by now
+    if (mine.film !== film) return; // another loop was made meanwhile
     filmed = file;
     button.textContent = "Share the film";
     return;
@@ -334,21 +355,24 @@ async function record() {
   Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+const slug = (title) => title.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "my-move";
 
-// ---- which move ----
+// ---- the wall ----
 
-const tiles = new Map(); // button → its code
-const mark = () => tiles.forEach((code, button) => button.setAttribute("aria-current", clean(code) === now?.code));
+const ours = new Map(); // name → { code, film, ours }
+const tiles = new Map(); // button → its move
+const mark = () => tiles.forEach((move, button) => button.setAttribute("aria-current", move === now));
 
 function tile(name, move) {
   const button = Object.assign(document.createElement("button"), { type: "button" });
-  tiles.set(button, move.code);
+  tiles.set(button, move);
   const canvas = Object.assign(document.createElement("canvas"), { width: 480, height: 480 });
-  button.append(canvas, Object.assign(document.createElement("span"), { textContent: quoted(move.film.title || name) }));
+  button.append(canvas, document.createElement("span"));
+  caption(button.lastChild, { ...move.film, title: move.film.title || name });
   button.onclick = () => {
-    history.replaceState(null, "", `${location.pathname}#${name}`); // the whole path: on the site, <base> is another folder
-    show(move.code);
-    scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
+    address(`#${name}`);
+    stage(move);
+    toTop();
   };
   $("others").append(button);
   play(canvas, move.film);
@@ -358,18 +382,33 @@ function tile(name, move) {
 const yours = Object.assign(document.createElement("button"), { type: "button" });
 yours.append(Object.assign(document.createElement("canvas"), { width: 480, height: 480 }), document.createElement("span"));
 yours.setAttribute("aria-label", "Your turn");
-yours.onclick = () => $("idea").focus();
-function turnOver(film, code) {
-  tiles.set(yours, code);
-  play(yours.firstChild, film);
-  yours.lastChild.textContent = quoted(film.title);
+yours.onclick = () => {
+  step(1);
+  $("idea").focus();
+};
+function turnOver() {
+  tiles.set(yours, mine);
+  play(yours.firstChild, mine.film);
+  caption(yours.lastChild, mine.film);
   yours.removeAttribute("aria-label");
-  yours.onclick = () => {
-    history.replaceState(null, "", location.pathname);
-    $("code").value = code;
-    show(code, { mine: true });
-    scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
-  };
+  yours.onclick = showMine;
+  mark();
+}
+
+// ---- which move ----
+
+/** The code in a link made before loops were saved: squeezed, then written with letters a link can hold. */
+async function unpack(packed) {
+  const bytes = Uint8Array.from(atob(packed.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const parts = [];
+  for (let size = 0; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((size += value.length) > 100_000) throw new Error("This link is too long.");
+    parts.push(value);
+  }
+  return new Blob(parts).text();
 }
 
 const github = async (path) => JSON.parse(await text(`https://api.github.com/repos/${REPO}/${path}`));
@@ -381,25 +420,30 @@ async function movesOf({ number, head }) {
   return Promise.all(names.map(async ({ filename }) => ({ name: `pr=${number}`, code: await text(`https://raw.githubusercontent.com/${head.repo.full_name}/${head.sha}/${filename}`) })));
 }
 
+/** The code the address leads to, when it isn't one of ours. */
+async function lead(hash) {
+  const broken = () => Promise.reject(new Error("This link is broken."));
+  if (hash.startsWith("code=")) return unpack(hash.slice(5)).catch(broken);
+  if (/^pr=\d+$/.test(hash)) return (await movesOf(await github(`pulls/${hash.slice(3)}`)))[0]?.code ?? Promise.reject(new Error("No move in this pull request."));
+  if (linked && !hash) return text(`/api/font/loops?id=${linked}`).then((answer) => JSON.parse(answer).code).catch(broken);
+}
+
 async function open() {
-  let hash = location.hash.slice(1);
+  const mark = ++turn;
   let wrong = "";
+  let move;
   try {
-    hash = decodeURIComponent(hash);
-    if (hash.startsWith("code=")) {
-      const code = await unpack(hash.slice(5)).catch(() => Promise.reject(new Error("This link is broken.")));
-      return await show(code);
-    }
-    if (/^pr=\d+$/.test(hash)) {
-      const [first] = await movesOf(await github(`pulls/${hash.slice(3)}`));
-      if (!first) throw new Error("No move in this pull request.");
-      return await show(first.code);
-    }
+    const hash = decodeURIComponent(location.hash.slice(1));
+    move = ours.get(hash);
+    const code = move ? "" : await lead(hash);
+    if (code) move = { code: clean(code), film: await make(clean(code)) };
   } catch (error) {
     wrong = `${error instanceof URIError ? "This link is broken." : error.message} Here is one of ours.`;
   }
-  await show(ours.get(hash)?.code ?? codes[0]);
-  if (wrong) $("error").textContent = wrong;
+  move ??= await first.catch((error) => void (wrong = error.message));
+  if (mark !== turn) return;
+  if (move) stage(move);
+  $("note").textContent = wrong;
 }
 
 // A loop that can't be read is left out, and the others play.
@@ -407,16 +451,22 @@ const listed = await Promise.all(JSON.parse(await text("moves/list.json")).map(a
 const names = listed.filter(([, code]) => code).map(([name]) => name);
 const codes = listed.map(([, code]) => code).filter(Boolean);
 asking();
+try {
+  const idea = sessionStorage.getItem("move-idea");
+  if (idea !== null) ($("idea").value = idea), step(2);
+} catch {}
+
 // The stage first, the others behind it.
-if (location.hash && !names.includes(location.hash.slice(1))) open();
-else {
-  const first = Math.max(0, names.indexOf(location.hash.slice(1)));
-  show(codes[first]);
-}
+const start = Math.max(0, names.indexOf(location.hash.slice(1)));
+const filmOf = async (i) => ({ code: codes[i], film: await make(codes[i]), ours: true });
+const first = filmOf(start);
+open();
 for (const [i, name] of names.entries()) {
   try {
-    ours.set(name, { code: codes[i], film: await make(codes[i]) });
-    tile(name, ours.get(name));
+    const move = await (i === start ? first : filmOf(i));
+    ours.set(name, move);
+    tile(name, move);
+    mark();
   } catch (error) {
     console.error(name, error);
   }
@@ -424,17 +474,18 @@ for (const [i, name] of names.entries()) {
 $("others").append(yours);
 const invite = await make(await text("moves/your-turn.js"));
 if (!tiles.has(yours)) play(yours.firstChild, invite);
-mark();
-// Every move people have sent and nobody has answered yet: the page to look at once a week.
+// Every move sent as a pull request that nobody has answered yet.
 if (location.hash === "#waiting") {
   $("others").replaceChildren();
-  const pulls = await github("pulls?state=open&per_page=50").catch((error) => (($("error").textContent = error.message), []));
+  const trouble = (words) => ($("note").textContent = words);
+  const pulls = await github("pulls?state=open&per_page=50").catch((error) => (trouble(error.message), []));
   for (const pull of pulls) {
-    const sent = await movesOf(pull).catch((error) => (($("error").textContent = `Pull request ${pull.number}: ${error.message}`), []));
+    const sent = await movesOf(pull).catch((error) => (trouble(`Pull request ${pull.number}: ${error.message}`), []));
     for (const { name, code } of sent) {
       try {
-        ours.set(name, { code, film: await make(code) });
-        tile(name, ours.get(name));
+        const move = { code, film: await make(code) };
+        ours.set(name, move);
+        tile(name, move);
       } catch (error) {
         console.error(name, error);
       }

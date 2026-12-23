@@ -2,7 +2,7 @@
 
 Loops made with the letters of Community Sans. [Play them, and make yours](https://communitysans.com/move).
 
-You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste the answer, and it plays.
+You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste the answer, and it plays. Save it, and it has its own link.
 
 ## Send yours
 
