@@ -179,6 +179,21 @@ test("a flat star of crossing lines begun at another tip stays apart from an out
   assert.equal(Object.keys(groups).length, 2);
 });
 
+test("a p drawn in one line is no ring: begun high or low on its stem, its bowl keeps its shape", () => {
+  // Down the stem from `top`, back up, and round the bowl, which ends near where the line began.
+  const p = (top) => [[[140, top], [140, 330], [140, 146], ...Array.from({ length: 13 }, (_, i) => [144 + 80 * Math.sin((Math.PI * i) / 12), 146 + (49 * (1 - Math.cos((Math.PI * i) / 12))) / 2])]];
+  const groups = {};
+  for (let i = 0; i < 16; i++) {
+    fade(groups);
+    addDrawing(groups, p(i % 2 ? 205 : 130), undefined, "p");
+  }
+  const shown = resample(meanLetter(groups)[0]);
+  const drawn = resample(p(130)[0]);
+  const from = (a, b) => Math.max(...a.map(([x, y]) => Math.min(...b.map(([u, v]) => Math.hypot(x - u, y - v)))));
+  const bowl = (line) => line.filter(([x]) => x > 150);
+  assert.ok(Math.max(from(bowl(shown), drawn), from(bowl(drawn), shown)) < 8);
+});
+
 test("two sums that start apart become one once their averages come close", () => {
   const stem = (x) => [line(x, 146, x, 258)];
   const groups = {};

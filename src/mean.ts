@@ -44,6 +44,7 @@ const MERGE = 18; // two sums whose averages come this close, sharing their ink 
 const CROSSED = new Set("☆"); // glyphs people draw in one line either as an outline, once round its middle, or crossing it, twice round. Paired, the two are 12 units apart, less than two hands can be, and the average folded (23 December 2026)
 const TWICE = 1.5; // a line that goes round its middle more than this goes round twice
 const ROUNDS = 0.6; // two lines whose rounds differ by more than this go round differently: one hand stops a little short of another
+const OPEN = new Set("p&@"); // glyphs whose line ends near where it began and is no ring all the same. Taken for one, a p was begun again halfway down its stem, the gap between its ends counted as ink, and its bowl crumpled (23 December 2026)
 
 type Line = number[][];
 
@@ -108,9 +109,10 @@ function orders(k: number): number[][] {
 /**
  * The drawing's lines in the order, direction and start closest to `to`, each
  * paired point by point with `to`'s. `asDrawn`: order and direction only, the
- * lines kept as drawn (no new start, no pairing).
+ * lines kept as drawn (no new start, no pairing). `open`: no new start, for the
+ * `OPEN` glyphs.
  */
-export function lineUp(lines: Line[], to: Line[], asDrawn = false): Line[] {
+export function lineUp(lines: Line[], to: Line[], asDrawn = false, open = false): Line[] {
   const k = lines.length;
   // best[i][j]: drawing line j read the way closest to average line i.
   const best = to.map((target) => {
@@ -118,7 +120,7 @@ export function lineUp(lines: Line[], to: Line[], asDrawn = false): Line[] {
     return lines.map((line) => {
       let pick = line;
       let least = Infinity;
-      for (const reading of readings(line, !asDrawn && closed && isClosed(line))) {
+      for (const reading of readings(line, !asDrawn && !open && closed && isClosed(line))) {
         const g = gap(reading, target);
         if (g < least) [pick, least] = [reading, g];
       }
@@ -219,7 +221,7 @@ function crossedApart(glyph: string, a: Line[], b: Line[]): boolean {
 /**
  * Adds one drawing, already set on the lines, to the sum of the drawings built
  * like it. Changes `groups`. `seed`: a good drawing of the letter, that the
- * first drawing with as many lines is lined up with. `glyph`: only for the `CROSSED` ones.
+ * first drawing with as many lines is lined up with. `glyph`: only for the `CROSSED` and `OPEN` ones.
  *
  * The same number of lines can build a letter from different parts (a Y as an
  * arm and a long line, or as a V and a stem): lined up together, an arm pairs
@@ -239,7 +241,7 @@ export function addDrawing(groups: Groups, lines: Line[], seed?: Line[], glyph =
   for (const key of keys) {
     const group = groups[key];
     const mean = meanOf(group);
-    const lined = lineUp(drawn, mean);
+    const lined = lineUp(drawn, mean, false, OPEN.has(glyph));
     const far = apart(lined, mean);
     const alike = unlike(lined, mean) <= SPLIT && far <= FAR && !crossedApart(glyph, drawn, mean);
     if (!best || (alike && !best.alike) || (alike === best.alike && far < best.far)) best = { key, group, lined, far, alike };
@@ -290,7 +292,7 @@ function mergeNear(groups: Groups, key: string, glyph: string): void {
     const [big, small] = groups[key].n >= groups[other].n ? [key, other] : [other, key];
     const to = meanOf(groups[big]);
     const from = meanOf(groups[small]);
-    const lined = lineUp(from, to);
+    const lined = lineUp(from, to, false, OPEN.has(glyph));
     // Half of `SPLIT`: a Y as a V and a stem and a Y as an arm and a long line blur toward each other as they grow, and must stay apart.
     if (apart(lined, to) > MERGE || unlike(lined, to) > SPLIT / 2 || crossedApart(glyph, from, to)) continue;
     add(groups[big], lined, groups[small].n);
