@@ -1,10 +1,11 @@
 /**
- * Community Sans: a b whose stem and bowl meet at the bottom.
+ * Community Sans: a b and a þ whose stem and bowl meet at the bottom.
  *
  * Most people draw a b in one line: down the stem, back up it, and round. They
  * turn back at different heights and end the bowl at different places: averaged,
  * the stem stopped in the air and the bowl ended short of it. `joinBowl` brings
- * the stem down to the baseline and the bowl's end across to the stem.
+ * the stem down to the baseline and the bowl's end across to the stem. A þ's
+ * stem already runs under the baseline: only its bowl moves.
  *
  * Like xheight.ts, it works on a letter's average when the site reads it, never
  * on what is stored: the sums stay as people drew them.
@@ -53,9 +54,9 @@ function reachStem(bowl: Line, stem: Line): Line {
   return bowl.map(([x, y], i) => [toEnd[i] < reach ? x - (gap * (1 + Math.cos((Math.PI * toEnd[i]) / reach))) / 2 : x, y]);
 }
 
-/** The b with its stem on the baseline and its bowl closed on it. Any other glyph, or a b drawn some other way, as it was. */
+/** The b or þ with its stem on the baseline or under it, and its bowl closed on it. Any other glyph, or one drawn some other way, as it was. */
 export function joinBowl(glyph: string, lines: Line[]): Line[] {
-  if (glyph !== "b" || !lines.length || lines.length > 2 || lines.some((l) => l.length < 2)) return lines;
+  if (!"bþ".includes(glyph) || !lines.length || lines.length > 2 || lines.some((l) => l.length < 2)) return lines;
   const top = (l: Line) => Math.min(...l.map(([, y]) => y));
   const at = lines.length > 1 && top(lines[1]) < top(lines[0]) ? 1 : 0;
   // The stem starts at the top, whichever way people drew it.

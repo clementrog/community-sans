@@ -48,9 +48,27 @@ test("x-height: a stem stays straight, and an i's and a j's reach the x-height l
   assert.deepEqual([ends([j]), ends([over])], [[146, 316], [104, 104]]);
 });
 
+test("x-height: a þ's round part goes to both lines, whether it is a line of its own or not", () => {
+  // The live þ of 23 December 2026: its bowl is too small and stands 27 units over the baseline.
+  const stem = line([139, 96], [141, 304]);
+  const bowl = line([139, 174], [157, 160], [182, 156], [207, 170], [209, 200], [190, 221], [152, 231], [142, 225]);
+  for (const drawn of [[stem, bowl], [bowl, stem], [[...stem].reverse(), [...bowl].reverse()]]) {
+    const set = toXHeight("þ", drawn);
+    const round = set[drawn.findIndex((l) => l.some(([x]) => x > 200))];
+    assert.deepEqual([ends(set), ends([round])], [[96, 316], [146, 258]]);
+  }
+  const whole = [...stem, ...line([141, 304], [140, 190]), ...bowl];
+  const [down] = toXHeight("þ", [whole]);
+  assert.deepEqual([ends([down]), ends([down.slice(-bowl.length)])], [[96, 316], [146, 258]]);
+  assert.deepEqual([...toXHeight("þ", [[...whole].reverse()])[0]].reverse(), down);
+  // A round part that starts level with the stem's top has no room over it: stretched, it would grow a spike.
+  const high = [stem, line([139, 104], [182, 100], [209, 150], [142, 225])];
+  assert.equal(toXHeight("þ", high), high);
+});
+
 test("x-height: a letter whose round part can't be told stays as it was", () => {
   const straight = [line([173, 96], [173, 258])];
-  for (const glyph of "bdhkij") assert.equal(toXHeight(glyph, straight), straight, glyph);
+  for (const glyph of "bdhkijþ") assert.equal(toXHeight(glyph, straight), straight, glyph);
   assert.deepEqual(toXHeight("g", []), []);
   const wobble = [line([173, 96], [176, 150], [170, 162], [173, 258], [173, 246])];
   assert.equal(toXHeight("h", wobble), wobble);

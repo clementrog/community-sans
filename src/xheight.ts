@@ -68,8 +68,48 @@ function sideOf(glyph: string): Side | null {
   return null;
 }
 
+/**
+ * A þ has a stem over its round part and a tail under it: the round part goes to both lines, and the stem and the tail
+ * fit the room left on either side. One whose round part can't be told, or that has a part too small to grow that much,
+ * stays as it was.
+ */
+function setThorn(lines: Line[]): Line[] {
+  if (!lines.length || lines.length > 2) return lines;
+  const ends = (line: Line) => [Math.min(...line.map(([, y]) => y)), Math.max(...line.map(([, y]) => y))];
+  const tall = (line: Line) => ends(line)[1] - ends(line)[0];
+  const [head, foot] = ends(lines.flat());
+  const [top, bottom] =
+    lines.length > 1
+      ? ends(tall(lines[1]) < tall(lines[0]) ? lines[1] : lines[0])
+      : // Drawn in one line, it turns twice more, over the round part and under it.
+        [-Math.min(...peaks(lines[0].map(([, y]) => -y))), Math.min(...peaks(lines[0].map(([, y]) => y)))];
+  const taller = (BASELINE - X_LINE) / (bottom - top);
+  const [over, under] = [(X_LINE - ASCENDER) / (top - head), (TAIL - BASELINE) / (foot - bottom)];
+  if ([taller, over, under].some((growth) => !(growth > 0 && growth <= MOST))) return lines;
+
+  const wider = taller ** WIDEN;
+  const above = lines.flat().filter(([, y]) => y < top).map(([x]) => x);
+  const stem = above.reduce((a, b) => a + b, 0) / above.length;
+  const set = lines.map((line) =>
+    line.map(([x, y]) => {
+      const wide = wider + (1 - wider) * Math.min(1, Math.max(0, top - y, y - bottom) / BLEND);
+      const to = y < top ? ASCENDER + (y - head) * over : y > bottom ? BASELINE + (y - bottom) * under : X_LINE + (y - top) * taller;
+      return [stem + (x - stem) * wide, to];
+    }),
+  );
+  return centred(set);
+}
+
+/** The letter in the middle of the box. */
+function centred(lines: Line[]): Line[] {
+  const xs = lines.flat().map(([x]) => x);
+  const shift = CENTRE - (Math.min(...xs) + Math.max(...xs)) / 2;
+  return lines.map((line) => line.map(([x, y]) => [x + shift, y]));
+}
+
 /** The letter with its round part as tall as an o. Any other glyph, or one whose round part can't be told, as it was. */
 export function toXHeight(glyph: string, lines: Line[]): Line[] {
+  if (glyph === "þ") return setThorn(lines);
   const side = sideOf(glyph);
   const points = lines.flat();
   if (!side || !points.length) return lines;
@@ -108,7 +148,5 @@ export function toXHeight(glyph: string, lines: Line[]): Line[] {
       return [stem + (p[0] - stem) * wide, start + way * (h <= seam ? h * taller : grown + (h - seam) * rest)];
     }),
   );
-  const xs = set.flat().map(([x]) => x);
-  const shift = CENTRE - (Math.min(...xs) + Math.max(...xs)) / 2;
-  return set.map((line) => line.map(([x, y]) => [x + shift, y]));
+  return centred(set);
 }

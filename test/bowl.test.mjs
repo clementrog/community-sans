@@ -31,6 +31,13 @@ test("bowl: a stem and a bowl drawn apart meet too, and a ring stays a ring", ()
   assert.equal(joinBowl("b", [line(...stem), ring])[1], ring);
 });
 
+test("bowl: a þ's bowl ends on its stem, which keeps its tail", () => {
+  const stem = line([137, 96], [139, 316]);
+  const [tail, round] = joinBowl("þ", [stem, line([146, 170], [180, 146], [212, 200], [190, 250], [156, 258])]);
+  assert.deepEqual(tail, stem);
+  for (const [x] of [round[0], round.at(-1)]) assert.ok(x > 136 && x < 140, `an end at ${x}`);
+});
+
 test("bowl: any other glyph, and a b that starts at the bottom, stay as they were", () => {
   for (const glyph of "dhpkB") assert.equal(joinBowl(glyph, [drawn])[0], drawn, glyph);
   const joinedUp = [line([110, 258], [150, 96], [170, 230], [190, 250], [205, 200], [200, 146])];
