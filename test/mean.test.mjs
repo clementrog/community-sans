@@ -219,6 +219,35 @@ test("a p drawn in one line is no ring: begun high or low on its stem, its bowl 
   assert.ok(Math.max(from(bowl(shown), drawn), from(bowl(drawn), shown)) < 8);
 });
 
+test("an M, N or R begun at the foot of its stem and one begun at the top make one letter, with a whole stem", () => {
+  const rest = {
+    M: [[130, 108], [173, 200], [216, 108], [216, 258]],
+    N: [[130, 108], [216, 258], [216, 108]],
+    R: [[130, 108], [200, 120], [205, 150], [135, 185], [210, 258]],
+  };
+  for (const [glyph, after] of Object.entries(rest)) {
+    const foot = [[[130, 258], ...after]];
+    const top = [[[126, 108], [128, 258], ...after]];
+    const groups = {};
+    for (let i = 0; i < 16; i++) {
+      fade(groups);
+      addDrawing(groups, i % 3 ? foot : top, undefined, glyph);
+      if (i % 3) continue;
+      const stem = resample(meanLetter(groups)[0]).filter(([x]) => x < 140);
+      assert.ok(Math.max(...stem.map(([, y]) => y)) > 250, `${glyph}, drawing ${i + 1}`);
+    }
+    assert.equal(Object.keys(groups).length, 1, glyph);
+  }
+});
+
+test("a line that goes down and comes back up elsewhere keeps its way down", () => {
+  // An N the wrong way round: the 2nd line climbs across the letter.
+  const groups = {};
+  addDrawing(groups, [[[130, 108], [130, 258], [216, 108], [216, 258]]], undefined, "N");
+  const [first] = meanLetter(groups)[0];
+  assert.ok(first[1] < 115, `${first}`);
+});
+
 test("two sums that start apart become one once their averages come close", () => {
   const stem = (x) => [line(x, 146, x, 258)];
   const groups = {};

@@ -47,6 +47,14 @@ const ROUNDS = 0.6; // two lines whose rounds differ by more than this go round 
 const JOINED = new Set("ÆŒ"); // two capitals joined, in 3 to 6 lines that people cut up differently: the A's two legs in one line and a crossbar, or each leg on its own and one bar through both letters. The E's arms match so well that `FAR` missed a leg paired with a bar, and the average broke (23 December 2026)
 const LINE = 28; // for these, no line may be further than this from the one it is paired with, and there is no `FORMS`: a drawing that fits no sum starts its own, and one nobody draws again fades out in 18 drawings
 const OPEN = new Set("p&@"); // glyphs whose line ends near where it began and is no ring all the same. Taken for one, a p was begun again halfway down its stem, the gap between its ends counted as ink, and its bowl crumpled (23 December 2026)
+/**
+ * Capitals people draw in one line either from the foot of their stem, or from its top, down and back up the same way.
+ * Averaged together, the two starts meet halfway: the stem stops short and folds. For these, a line that goes down its
+ * stem and back begins at the foot (`fromFoot`).
+ */
+const FOOTED = new Set("MNR");
+const CLIMB = 0.3; // a line goes down a stem, or back up it, once it covers this share of the letter's height
+const BESIDE = 0.25; // and goes back up the same stem if it stays this close to the way down, as a share of the letter's width
 
 type Line = number[][];
 
@@ -78,6 +86,31 @@ export function resample(line: Line, count = POINTS): Line {
     out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
   }
   return out;
+}
+
+/** The line without its way down the stem, when it goes back up the same way: all the ink that shows is still there. */
+function fromFoot(line: Line): Line {
+  const across = line.map(([x]) => x);
+  const width = Math.max(...across) - Math.min(...across);
+  const heights = line.map(([, y]) => y);
+  const climb = (Math.max(...heights) - Math.min(...heights)) * CLIMB;
+  // The foot is the lowest point before the line first climbs.
+  let foot = 0;
+  const climbed = line.findIndex(([, y], i) => {
+    if (y > line[foot][1]) foot = i;
+    return line[foot][1] - y > climb;
+  });
+  if (climbed < 0 || line[foot][1] - line[0][1] < climb) return line;
+  const down = line.slice(0, foot + 1);
+  // The way back, for as long as it climbs (give or take a unit of shake) and up to where the line began.
+  let top = foot + 1;
+  while (top + 1 < line.length && line[top + 1][1] <= line[top][1] + 1 && line[top + 1][1] >= line[0][1]) top++;
+  const back = line.slice(foot + 1, top + 1);
+  const off = back.reduce((sum, [x, y]) => {
+    const level = down.reduce((near, p) => (Math.abs(p[1] - y) < Math.abs(near[1] - y) ? p : near));
+    return sum + Math.abs(x - level[0]);
+  }, 0);
+  return off / back.length <= width * BESIDE ? line.slice(foot) : line;
 }
 
 const gap = (a: Line, b: Line) => a.reduce((s, p, i) => s + Math.hypot(p[0] - b[i][0], p[1] - b[i][1]), 0);
@@ -226,7 +259,7 @@ const cutApart = (glyph: string, a: Line[], b: Line[], most: number) => JOINED.h
 /**
  * Adds one drawing, already set on the lines, to the sum of the drawings built
  * like it. Changes `groups`. `seed`: a good drawing of the letter, that the
- * first drawing with as many lines is lined up with. `glyph`: only for the `CROSSED`, `JOINED` and `OPEN` ones.
+ * first drawing with as many lines is lined up with. `glyph`: only for the `CROSSED`, `JOINED`, `OPEN` and `FOOTED` ones.
  *
  * The same number of lines can build a letter from different parts (a Y as an
  * arm and a long line, or as a V and a stem): lined up together, an arm pairs
@@ -239,8 +272,9 @@ const cutApart = (glyph: string, a: Line[], b: Line[], most: number) => JOINED.h
  * start apart: once their averages come within `MERGE`, the two sums become one.
  */
 export function addDrawing(groups: Groups, lines: Line[], seed?: Line[], glyph = ""): void {
-  const drawn = lines.filter((line) => line.length).map((line) => resample(line));
+  let drawn = lines.filter((line) => line.length).map((line) => resample(line));
   if (!drawn.length) return;
+  if (drawn.length === 1 && FOOTED.has(glyph)) drawn = [resample(fromFoot(drawn[0]))];
   const keys = Object.keys(groups).filter((key) => linesOf(key) === drawn.length);
   let best: { key: string; group: Group; lined: Line[]; far: number; alike: boolean } | null = null;
   for (const key of keys) {
