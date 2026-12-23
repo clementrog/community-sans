@@ -148,6 +148,37 @@ test("d's begun with the bowl and d's begun with the stem don't fold into one", 
   assert.ok(Math.min(...off) < 9, `the d is ${Math.min(...off).toFixed(1)} from the closest hand`);
 });
 
+test("a star's outline and a star of five crossing lines don't fold into one", () => {
+  const point = (r, turn) => [173 + r * Math.sin(2 * Math.PI * turn), 185 - r * Math.cos(2 * Math.PI * turn)];
+  const outline = (r) => [Array.from({ length: 11 }, (_, i) => point(i % 2 ? r * 0.45 : r, i / 10))];
+  const crossing = (r) => [Array.from({ length: 6 }, (_, i) => point(r, (i * 2) / 5))];
+  const groups = {};
+  for (let i = 0; i < 40; i++) {
+    fade(groups);
+    addDrawing(groups, (i % 3 ? crossing : outline)(40 + (i % 5) * 4), undefined, "☆");
+  }
+  assert.equal(Object.keys(groups).length, 2);
+  // Its five tips all reach as far: folded, the ones at the sides fell short.
+  const [star] = meanLetter(groups);
+  for (let tip = 0; tip < 5; tip++) {
+    const [x, y] = point(48, tip / 5);
+    assert.ok(Math.min(...star.map((p) => Math.hypot(p[0] - x, p[1] - y))) < 12);
+  }
+});
+
+test("a flat star of crossing lines begun at another tip stays apart from an outline too", () => {
+  // Lined up with an outline, this one goes round its middle once: it has to be told before.
+  const point = (r, turn, high = 1) => [173 + r * Math.sin(2 * Math.PI * turn), 185 - r * high * Math.cos(2 * Math.PI * turn)];
+  const outline = (r) => [Array.from({ length: 11 }, (_, i) => point(i % 2 ? r / 2 : r, i / 10))];
+  const crossing = (r) => [Array.from({ length: 6 }, (_, i) => point(r, (3 - i * 2) / 5, 0.7))];
+  const groups = {};
+  for (let i = 0; i < 40; i++) {
+    fade(groups);
+    addDrawing(groups, (i % 2 ? outline : crossing)(44 + (i % 5) * 4), undefined, "☆");
+  }
+  assert.equal(Object.keys(groups).length, 2);
+});
+
 test("two sums that start apart become one once their averages come close", () => {
   const stem = (x) => [line(x, 146, x, 258)];
   const groups = {};

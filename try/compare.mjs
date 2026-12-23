@@ -35,7 +35,7 @@ function average(glyph, drawings) {
     const strokes = validateStrokes(drawing.map((s) => s.map(([x, y]) => [x, y, 0])), glyph);
     if (typeof strokes === "string") continue;
     fade(groups);
-    addDrawing(groups, fit(glyph, strokes.map((s) => s.map(([x, y]) => [x, y]))));
+    addDrawing(groups, fit(glyph, strokes.map((s) => s.map(([x, y]) => [x, y]))), undefined, glyph);
   }
   return standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups)))));
 }

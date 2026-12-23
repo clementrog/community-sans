@@ -21,7 +21,8 @@
  * building it keeps its own sum, and the letter shows the one most people
  * drew lately. A drawing that stays far from every sum once lined up (a
  * two-storey a among one-storey ones, a d begun at the top of its stem) was
- * drawn another way too, and starts its own sum.
+ * drawn another way too, and starts its own sum. A ☆ drawn as an outline and one
+ * drawn as five crossing lines keep their own sums too, however close.
  *
  * Pure functions with no imports.
  * Points are in drawing-box units.
@@ -40,6 +41,9 @@ const SPLIT = 0.3; // a line whose share of the ink differs by this much from th
 const FORMS = 5; // the most ways of building a letter kept apart, per number of lines
 const FAR = 24; // a drawing this far from a sum once lined up (mean paired-point distance, box units) was drawn another way: a two-storey a, a d begun at the top of its stem
 const MERGE = 18; // two sums whose averages come this close, sharing their ink alike (within half of `SPLIT`), are one way of drawing after all. At 28, d's begun with the bowl and d's begun with the stem became one, and the d folded (22 December 2026)
+const CROSSED = new Set("☆"); // glyphs people draw in one line either as an outline, once round its middle, or crossing it, twice round. Paired, the two are 12 units apart, less than two hands can be, and the average folded (23 December 2026)
+const TWICE = 1.5; // a line that goes round its middle more than this goes round twice
+const ROUNDS = 0.6; // two lines whose rounds differ by more than this go round differently: one hand stops a little short of another
 
 type Line = number[][];
 
@@ -197,10 +201,25 @@ function unlike(a: Line[], b: Line[]): number {
   return Math.max(...x.map((share, i) => Math.abs(share - y[i])));
 }
 
+/** How many times a line goes round its own middle: once for the outline of a star, twice for a star of five crossing lines. */
+function rounds(line: Line): number {
+  const [cx, cy] = line.reduce(([a, b], [x, y]) => [a + x / line.length, b + y / line.length], [0, 0]);
+  const at = line.map(([x, y]) => Math.atan2(y - cy, x - cx) / (2 * Math.PI));
+  // From each point to the next, the short way round.
+  return Math.abs(at.slice(1).reduce((sum, a, i) => sum + (a - at[i]) - Math.round(a - at[i]), 0));
+}
+
+/** Whether one of two drawings of a `CROSSED` glyph is an outline and the other crosses it. Only drawings in one line can be told, and only before `lineUp`: paired with an outline, a crossing star goes round once too. */
+function crossedApart(glyph: string, a: Line[], b: Line[]): boolean {
+  if (!CROSSED.has(glyph) || a.length !== 1 || b.length !== 1) return false;
+  const [x, y] = [rounds(a[0]), rounds(b[0])];
+  return Math.max(x, y) >= TWICE && Math.abs(x - y) > ROUNDS;
+}
+
 /**
  * Adds one drawing, already set on the lines, to the sum of the drawings built
  * like it. Changes `groups`. `seed`: a good drawing of the letter, that the
- * first drawing with as many lines is lined up with.
+ * first drawing with as many lines is lined up with. `glyph`: only for the `CROSSED` ones.
  *
  * The same number of lines can build a letter from different parts (a Y as an
  * arm and a long line, or as a V and a stem): lined up together, an arm pairs
@@ -212,7 +231,7 @@ function unlike(a: Line[], b: Line[]): number {
  * closest. Early on a sum is only a drawing or two, so two ordinary hands can
  * start apart: once their averages come within `MERGE`, the two sums become one.
  */
-export function addDrawing(groups: Groups, lines: Line[], seed?: Line[]): void {
+export function addDrawing(groups: Groups, lines: Line[], seed?: Line[], glyph = ""): void {
   const drawn = lines.filter((line) => line.length).map((line) => resample(line));
   if (!drawn.length) return;
   const keys = Object.keys(groups).filter((key) => linesOf(key) === drawn.length);
@@ -222,13 +241,13 @@ export function addDrawing(groups: Groups, lines: Line[], seed?: Line[]): void {
     const mean = meanOf(group);
     const lined = lineUp(drawn, mean);
     const far = apart(lined, mean);
-    const alike = unlike(lined, mean) <= SPLIT && far <= FAR;
+    const alike = unlike(lined, mean) <= SPLIT && far <= FAR && !crossedApart(glyph, drawn, mean);
     if (!best || (alike && !best.alike) || (alike === best.alike && far < best.far)) best = { key, group, lined, far, alike };
   }
   if (best && (best.alike || keys.length >= FORMS)) {
     const { key, group, lined } = best;
     add(group, lined, 1);
-    mergeNear(groups, key);
+    mergeNear(groups, key, glyph);
     return;
   }
   // Only the order and direction come from the good drawing: reshaped onto it, an odd hand would start the sum looking like the crowd's.
@@ -265,17 +284,18 @@ function add(group: Group, lines: Line[], count: number): void {
 }
 
 /** Joins the sum at `key` with any other sum of as many lines whose average has come within `MERGE` of its own and shares its ink alike: the smaller goes into the bigger. */
-function mergeNear(groups: Groups, key: string): void {
+function mergeNear(groups: Groups, key: string, glyph: string): void {
   for (const other of Object.keys(groups)) {
     if (other === key || linesOf(other) !== linesOf(key)) continue;
     const [big, small] = groups[key].n >= groups[other].n ? [key, other] : [other, key];
     const to = meanOf(groups[big]);
-    const lined = lineUp(meanOf(groups[small]), to);
+    const from = meanOf(groups[small]);
+    const lined = lineUp(from, to);
     // Half of `SPLIT`: a Y as a V and a stem and a Y as an arm and a long line blur toward each other as they grow, and must stay apart.
-    if (apart(lined, to) > MERGE || unlike(lined, to) > SPLIT / 2) continue;
+    if (apart(lined, to) > MERGE || unlike(lined, to) > SPLIT / 2 || crossedApart(glyph, from, to)) continue;
     add(groups[big], lined, groups[small].n);
     delete groups[small];
-    return mergeNear(groups, big);
+    return mergeNear(groups, big, glyph);
   }
 }
 
