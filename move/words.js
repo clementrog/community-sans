@@ -3,7 +3,7 @@
 // A plain script, before the page itself, so that nobody sees it in English first.
 
 const WORDS = {
-  "Community Sans, make them move": ["Community Sans, anime les lettres", "Community Sans, in Bewegung", "Community Sans, mueve las letras", "Community Sans, muovi le lettere"],
+  "Community Sans, make them move": ["Community Sans, anime les lettres", "Community Sans in Bewegung", "Community Sans, mueve las letras", "Community Sans, muovi le lettere"],
 
   // The menu, in the words of the site's own.
   Menu: ["Menu", "Menü", "Menú", "Menu"],
@@ -23,21 +23,21 @@ const WORDS = {
     "Community Sans est une police gratuite, dessinée par tout le monde. Imagine une petite scène avec ses lettres et une IA l’animera. Pas besoin de savoir coder.",
     "Community Sans ist eine freie Schrift, gezeichnet von allen. Denk dir aus, was ihre Buchstaben anstellen könnten, und eine KI macht daraus eine kurze Animation. Programmieren musst du nicht können.",
     "Community Sans es una fuente gratis, dibujada entre todos. Piensa en algo que podrían hacer sus letras y una IA lo convertirá en una animación corta. No hace falta saber programar.",
-    "Community Sans è un font gratuito, disegnato da tutti. Pensa a qualcosa che le sue lettere potrebbero fare e un’IA ne farà una breve animazione. Non serve saper programmare.",
+    "Community Sans è un font gratuito, disegnato da tutti. Immagina una scenetta con le sue lettere e un’IA la trasformerà in una breve animazione. Non serve saper programmare.",
   ],
 
   // 1. An idea.
   "Write your idea": ["Écris ton idée", "Schreib deine Idee auf", "Escribe tu idea", "Scrivi la tua idea"],
   "Your idea": ["Ton idée", "Deine Idee", "Tu idea", "La tua idea"],
   "the t falls in love with the x": ["le t tombe amoureux du x", "das t verliebt sich in das x", "la t se enamora de la x", "la t si innamora della x"],
-  "Ask an AI": ["Demander à une IA", "Eine KI fragen", "Pedírselo a una IA", "Chiedi a un’IA"],
+  "Ask an AI": ["Demander à une IA", "Eine KI fragen", "Pedir ayuda a una IA", "Chiedi a un’IA"],
   "Another AI": ["Une autre IA", "Andere KI", "Otra IA", "Un’altra IA"],
   "Copy the message": ["Copier le message", "Nachricht kopieren", "Copiar el mensaje", "Copia il messaggio"],
   "The message is copied. Give it to your AI, then come back with its answer.": [
-    "Le message est copié. Donne-le à ton IA, puis reviens avec sa réponse.",
-    "Die Nachricht ist kopiert. Gib sie deiner KI und komm mit ihrer Antwort zurück.",
-    "El mensaje está copiado. Dáselo a tu IA y vuelve con su respuesta.",
-    "Il messaggio è copiato. Dallo alla tua IA, poi torna con la sua risposta.",
+    "Message copié. Colle-le dans ton IA, puis reviens avec sa réponse.",
+    "Nachricht kopiert. Füg sie bei deiner KI ein und komm mit der Antwort zurück.",
+    "Mensaje copiado. Pégalo en el chat de tu IA y vuelve con la respuesta.",
+    "Messaggio copiato. Incollalo nella chat con l’IA e torna qui con la risposta.",
   ],
   "Can't copy here. Try Claude or ChatGPT.": ["Impossible de copier ici. Essaie avec Claude ou ChatGPT.", "Kopieren geht hier nicht. Versuch es mit Claude oder ChatGPT.", "Aquí no se puede copiar. Prueba con Claude o ChatGPT.", "Qui non si può copiare. Prova con Claude o ChatGPT."],
 
@@ -64,8 +64,8 @@ const WORDS = {
   "Save and share it": ["Enregistre et partage", "Speichere und teile sie", "Guárdala y compártela", "Salvala e condividila"],
   "Your name": ["Ton nom", "Dein Name", "Tu nombre", "Il tuo nome"],
   "Save it": ["Enregistrer", "Speichern", "Guardar", "Salva"],
-  "Once saved, anyone can watch it and use it.": ["Ensuite, tout le monde pourra la voir et l’utiliser.", "Danach können alle sie ansehen und verwenden.", "Después, cualquiera podrá verla y usarla.", "Poi chiunque potrà vederla e usarla."],
-  "Saved. This link plays it:": ["C’est enregistré. Voici le lien pour la voir\u00a0:", "Gespeichert. Unter diesem Link läuft sie:", "Guardada. Se ve en este enlace:", "Salvata. Si vede a questo link:"],
+  "Once saved, anyone can watch it and use it.": ["Ensuite, tout le monde pourra la voir et l’utiliser.", "Danach können alle die Animation ansehen und verwenden.", "Después, cualquiera podrá verla y usarla.", "Poi chiunque potrà vederla e usarla."],
+  "Saved. This link plays it:": ["C’est enregistré. Voici le lien pour la voir\u00a0:", "Gespeichert. Hier geht’s zur Animation:", "Animación guardada. Puedes verla aquí:", "Animazione salvata. Puoi vederla qui:"],
   Copy: ["Copier", "Kopieren", "Copiar", "Copia"],
   Copied: ["Copié", "Kopiert", "Copiado", "Copiato"],
   "Can't copy": ["Impossible", "Geht nicht", "No se puede", "Non si può"],
@@ -80,7 +80,7 @@ const WORDS = {
   "Made with letters drawn by everyone.": ["Avec des lettres dessinées par tout le monde.", "Mit Buchstaben, die alle gezeichnet haben.", "Con letras dibujadas entre todos.", "Con lettere disegnate da tutti."],
   "Download the film": ["Télécharger la vidéo", "Video herunterladen", "Descargar el video", "Scarica il video"],
   "Share the film": ["Partager la vidéo", "Video teilen", "Compartir el video", "Condividi il video"],
-  "Filming, {seconds}": ["Vidéo prête dans {seconds}", "Noch {seconds}", "Grabando, {seconds}", "Registro, {seconds}"],
+  "Filming, {seconds}": ["Vidéo prête dans {seconds}", "Noch {seconds}", "Grabando, {seconds}", "Video tra {seconds}"],
   "Can't film here": ["Impossible ici", "Geht hier nicht", "Aquí no se puede", "Qui non si può"],
   "Make another": ["En faire une autre", "Noch eine machen", "Hacer otra", "Fanne un’altra"],
   "Not saved. Try again.": ["L’enregistrement a échoué. Réessaie.", "Nicht gespeichert. Versuch es nochmal.", "No se guardó. Inténtalo de nuevo.", "Non salvata. Riprova."],
@@ -93,7 +93,7 @@ const WORDS = {
   "“{title}”": ["«\u00a0{title}\u00a0»", "„{title}“", "«{title}»", "«{title}»"],
   "by {name}": ["par {name}", "von {name}", "de {name}", "di {name}"],
   untitled: ["sans titre", "ohne Titel", "sin título", "senza titolo"],
-  "{wrong} Here is one of ours.": ["{wrong} En voici une à nous.", "{wrong} Hier ist eine von uns.", "{wrong} Aquí va una nuestra.", "{wrong} Eccone una nostra."],
+  "{wrong} Here is one of ours.": ["{wrong} Voici une de nos animations.", "{wrong} Hier ist eine unserer Animationen.", "{wrong} Aquí tienes una de nuestras animaciones.", "{wrong} Ecco una delle nostre animazioni."],
   "This link is broken.": ["Ce lien ne marche pas.", "Dieser Link funktioniert nicht.", "Este enlace no funciona.", "Questo link non funziona."],
   "This link is too long.": ["Ce lien est trop long.", "Dieser Link ist zu lang.", "Este enlace es demasiado largo.", "Questo link è troppo lungo."],
   "This takes too long to make.": ["C’est trop long à préparer.", "Das dauert zu lange.", "Tarda demasiado.", "Ci vuole troppo tempo."],
@@ -130,7 +130,7 @@ const said = new Map(); // element, text or attribute → the English of what it
 /** Writes a sentence, which then follows the language of the page. */
 function put(node, english, values) {
   said.set(node, [english, values]);
-  node[node.nodeType === Node.ATTRIBUTE_NODE ? "value" : "textContent"] = say(english, values);
+  node.textContent = say(english, values);
 }
 
 function speak() {
@@ -173,10 +173,10 @@ function startMenu() {
 if (lang !== "en") document.documentElement.classList.add("unsaid");
 document.addEventListener("readystatechange", function read() {
   document.removeEventListener("readystatechange", read);
+  document.documentElement.classList.remove("unsaid"); // nothing is painted before this function ends
   const texts = document.createTreeWalker(document, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) if (Object.hasOwn(WORDS, texts.currentNode.data.trim())) said.set(texts.currentNode, [texts.currentNode.data]);
   for (const element of document.querySelectorAll("[aria-label], [placeholder]")) for (const name of ["aria-label", "placeholder"]) if (Object.hasOwn(WORDS, element.getAttribute(name) ?? "")) said.set(element.getAttributeNode(name), [element.getAttribute(name)]);
   speak();
   startMenu();
-  document.documentElement.classList.remove("unsaid");
 });

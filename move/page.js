@@ -4,6 +4,10 @@
 
 import { still } from "./still.js";
 
+// Without words.js, the page works all the same, in English.
+const say = window.say ?? ((english, values = {}) => english.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all));
+const put = window.put ?? ((node, english, values) => void (node.textContent = say(english, values)));
+
 const REPO = "clementrog/community-sans";
 const PAGE = "https://communitysans.com/move";
 const STAGE = 1080;
