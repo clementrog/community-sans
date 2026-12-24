@@ -144,8 +144,6 @@ const WORDS = {
 
   // The wall, with the names of our own loops. Other people's keep the name they gave them.
   "The wall": ["Le mur", "Die Wand", "El muro", "Il muro", "De muur", "O mural", "ウォール", "갤러리", "作品墙", "展示牆"],
-  "Your turn": ["À toi", "Du bist dran", "Te toca a ti", "Tocca a te", "Nu jij", "Sua vez", "作ってみる", "직접 해 보기", "轮到你了", "換你了"],
-  "your/turn": ["à/toi", "jetzt/du", "te/toca", "tocca/a te", "nu/jij", "sua/vez", null, null, null, null], // drawn on two lines, so only in letters the font has
   "the H does push-ups": ["le H fait des pompes", "das H macht Liegestütze", "la H hace flexiones", "la H fa le flessioni", "de H doet push-ups", "o H faz flexões", "腕立て伏せするH", "팔굽혀펴기하는 H", "H 在做俯卧撑", "H 在做伏地挺身"],
   "the s is hungry": ["le s a faim", "das s hat Hunger", "la s tiene hambre", "la s ha fame", "de s heeft honger", "o s está com fome", "お腹をすかせたs", "배고픈 s", "s 饿了", "s 肚子餓了"],
   "it's raining commas": ["il pleut des virgules", "es regnet Kommas", "llueven comas", "piovono virgole", "het regent komma’s", "chuva de vírgulas", "カンマの雨", "비처럼 내리는 쉼표", "下起逗号雨", "下起逗號雨"],

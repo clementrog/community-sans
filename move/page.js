@@ -226,7 +226,7 @@ $("player").hidden = !up;
 $("wall").inert = up;
 
 /** Where a move hangs on the wall. */
-const tileOf = (move) => (move === mine ? yours : [...tiles].find(([, one]) => one.rest === move.rest)?.[0]);
+const tileOf = (move) => (move === mine && tiles.has(yours) ? yours : [...tiles].find(([, one]) => one.rest === move.rest)?.[0]);
 const middle = (box) => [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
 function inView(tile) {
   const [x, y] = middle(tile.getBoundingClientRect());
@@ -399,7 +399,7 @@ function showMine() {
   address(mine.rest);
   const change = () => {
     if (!heads[2].disabled) step(3);
-    turnOver();
+    hangMine();
   };
   if (now === mine) change();
   else turnTo(mine, change);
@@ -609,27 +609,15 @@ function fit() {
 }
 new ResizeObserver(fit).observe($("wall"));
 
-/** One tile says "your turn", until the visitor's own loop takes its place. */
-const yours = Object.assign(document.createElement("button"), { type: "button" });
+/** The visitor's own loop, on the wall once it is made. */
+const yours = Object.assign(document.createElement("button"), { type: "button", onclick: showMine });
 yours.append(Object.assign(document.createElement("canvas"), { width: 480, height: 480 }), document.createElement("span"));
-yours.setAttribute("aria-label", "");
-put(yours.getAttributeNode("aria-label"), "Your turn");
-yours.onclick = () => {
-  step(1);
-  $("idea").focus();
-};
-function turnOver() {
+function hangMine() {
   tiles.set(yours, mine);
+  if (!yours.isConnected) $("others").insertBefore(yours, $("others").children[1] ?? null);
   play(yours.firstChild, mine.film);
   caption(yours.lastChild, mine);
-  yours.removeAttribute("aria-label");
-  yours.onclick = showMine;
-}
-/** The invitation, drawn in the visitor's language. */
-async function invite() {
-  const [above, below] = say("your/turn").split("/");
-  const film = await make((await yourTurn).replace('"your"', JSON.stringify(above)).replace('"turn"', JSON.stringify(below)));
-  if (!tiles.has(yours)) play(yours.firstChild, film);
+  fit();
 }
 
 /** Another language, picked in the menu. words.js has already changed its own sentences. */
@@ -638,7 +626,6 @@ document.addEventListener("languagepicked", () => {
   tiles.forEach((move, button) => caption(button.lastChild, move));
   if (mine?.rest) posting(location.origin + home + mine.rest);
   asking();
-  invite();
 });
 
 // ---- which move ----
@@ -696,7 +683,6 @@ async function open({ hasUAVisualTransition: still } = {}) {
 }
 
 // A loop that can't be read is left out, and the others play.
-const yourTurn = text("moves/your-turn.js");
 const saved = text("/api/font/loops/wall", { signal: AbortSignal.timeout(8000) }).then(JSON.parse).catch((error) => (console.error("the wall", error), {}));
 const listed = await Promise.all(JSON.parse(await text("moves/list.json")).map(async (name) => [name, await text(`moves/${name}.js`).catch((error) => console.error(name, error))]));
 const titleIn = (code) => /^export const title = "(.*)";$/m.exec(code)?.[1];
@@ -711,11 +697,9 @@ try {
 if (up) open();
 if (location.hash !== "#waiting") {
   const { loops: people = [], off = [] } = await saved; // off: those of ours that were taken off the wall
-  $("others").append(yours);
   for (const { id, title, by, code } of people) hang({ code, title, by, rest: `/${id}` });
   ours.forEach((move) => off.includes(move.rest) || hang(move));
   fit();
-  await invite();
 } else {
   // Every move sent as a pull request that nobody has answered yet.
   const trouble = (words) => $("others").append(words);
