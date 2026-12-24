@@ -15,7 +15,7 @@
 type Line = number[][];
 
 /** Glyphs with a line that ends where it began. Not a d or a p: their round part ends on the stem. */
-const RINGS = new Set("oöóôõòøOÖØQ08%∞☺☮Å☃✂♡☆");
+const RINGS = new Set("oöóôõòøOÖØQ08%∞☺☮Å☃♡☆");
 /** Glyphs that mix a closed ring with an open letter (`å`'s a, `œ`'s e): only a nearly-closed line is a ring. */
 const TIGHT_RINGS = new Set("åœ");
 /** Ends further apart than this share of the line's length are not a ring's: a stem, a mouth, a c. */

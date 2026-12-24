@@ -317,23 +317,32 @@ test("an æ shows an a with an arm, even when more people drew it round, and any
   assert.equal(meanLetter(only, "æ").length, 2, "round when nobody drew the arm");
 });
 
-test("a wide shallow tilde stays within its width cap, and a tiny circular dot collapses to a dot", async () => {
-  const { fit } = await import("../src/shape.ts");
-  const flatTilde = [[[80, 210], [130, 196], [180, 210], [230, 196]]]; // 150×14 shallow wave
-  const [fitted] = fit("~", flatTilde);
-  const xs = fitted.map(([x]) => x);
-  const ys = fitted.map(([, y]) => y);
-  assert.ok(Math.max(...xs) - Math.min(...xs) <= 105, `tilde width ${Math.max(...xs) - Math.min(...xs)}`);
-  assert.ok(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 206) < 1);
-
-  // Tiny loop dot (~13.3 length, 4.2 span — like live ¿'s dot) collapses to one dot point.
-  const tinyLoop = Array.from({ length: 20 }, (_, i) => {
-    const a = (i / 19) * 2 * Math.PI;
-    return [185 + 2.1 * Math.cos(a), 148 + 2.1 * Math.sin(a)];
-  });
+test("a way only one or two people drew is not shown while another is shared, and is from its third drawing", () => {
+  const plain = [line(120, 110, 120, 258)];
+  const crossed = [line(120, 110, 120, 258), line(100, 180, 220, 180)];
   const groups = {};
-  addDrawing(groups, [tinyLoop, line(185, 185, 185, 296)]);
-  const [dot, stem] = meanLetter(groups);
-  assert.equal(dot.length, 1);
-  assert.ok(stem.length >= 2);
+  const draw = (lines) => {
+    fade(groups);
+    addDrawing(groups, lines);
+    return meanLetter(groups).length;
+  };
+  // Alone, a first drawing is the letter.
+  assert.equal(draw(plain), 1);
+  for (let i = 0; i < 3; i++) draw(plain);
+  // The shared way fades while others draw in ways of their own: the newest of them weighs more, and stays out.
+  const ways = [3, 4, 5, 6, 7].map((n) => Array.from({ length: n }, (_, i) => line(100, 110 + i * 20, 220, 110 + i * 20)));
+  for (const way of ways) assert.equal(draw(way), 1);
+  assert.ok(groups["7"].n > groups["1"].n);
+  assert.deepEqual([draw(crossed), draw(crossed), draw(crossed)], [1, 1, 2]);
+  assert.equal(groups["2"].few, undefined);
+});
+
+test("a sum stored before drawings were counted is a shared one", () => {
+  const groups = {};
+  for (let i = 0; i < 4; i++) addDrawing(groups, [line(120, 110, 120, 258)]);
+  fade(groups, 0.9);
+  assert.equal(groups["1"].few, undefined);
+  addDrawing(groups, [line(120, 110, 120, 258), line(100, 180, 220, 180)]);
+  assert.ok(groups["2"].n > groups["1"].n);
+  assert.equal(meanLetter(groups).length, 1);
 });

@@ -26,8 +26,6 @@ const X_LINE = 146;
 const BASELINE = 258;
 const DIGIT_TOP = 108;
 const MAX_WIDTH = 300;
-/** Wide, flat marks whose height would otherwise blow their width past a capital W. */
-const MAX_WIDE: Record<string, number> = { "~": 104 };
 const SCALE = { least: 0.5, most: 4 };
 
 /** Where the ink of a glyph starts and ends, top to bottom. */
@@ -112,13 +110,8 @@ export function fit(glyph: string, lines: Line[]): Line[] {
   }
   const [to, foot] = HEIGHTS[glyph] ?? [X_LINE, BASELINE];
   const wanted = (foot - to) / Math.max(1, bottom - top);
-  const widest = (MAX_WIDE[glyph] ?? MAX_WIDTH) / Math.max(1, right - left);
+  const widest = MAX_WIDTH / Math.max(1, right - left);
   const scale = Math.min(SCALE.most, Math.max(SCALE.least, wanted), widest);
-  if (glyph in MAX_WIDE) {
-    const midY = (top + bottom) / 2;
-    const targetMidY = (to + foot) / 2;
-    return lines.map((line) => line.map((p) => [(p[0] - middle) * scale + CENTRE, (p[1] - midY) * scale + targetMidY]));
-  }
   return lines.map((line) => line.map((p) => [(p[0] - middle) * scale + CENTRE, (p[1] - bottom) * scale + foot]));
 }
 

@@ -46,6 +46,18 @@ test("stems: B and P stems reach the cap line and open bowls meet the stem", () 
   assert.ok(Math.abs(b.at(-1)[0] - 141) < 1, `bottom end at ${b.at(-1)[0]}`);
 });
 
+test("stems: a stem ends on the bar or bowl that crosses it, and never pokes through", () => {
+  const bar = line([109, 120], [173, 113], [236, 108]);
+  const [stem] = joinStems("T", [line([169, 116], [172, 250]), bar]);
+  const [top, bottom] = [stem[0][1], stem.at(-1)[1]];
+  assert.ok(Math.abs(top - 113.4) < 0.5, `the T's stem starts at ${top}`);
+  assert.equal(bottom, 258);
+  const bowl = line([122, 118], [150, 108], [223, 160], [150, 258], [128, 250]);
+  const [d] = joinStems("D", [line([130, 123], [134, 243]), bowl]);
+  assert.ok(d[0][1] > 112 && d[0][1] < 118, `the D's stem starts at ${d[0][1]}`);
+  assert.ok(d.at(-1)[1] > 250 && d.at(-1)[1] < 256, `and ends at ${d.at(-1)[1]}`);
+});
+
 test("stems: E's shortened upright meets its top bar without lifting the bottom", () => {
   const body = line([132, 117], [132, 258], [220, 256]);
   const mid = line([140, 190], [185, 190]);

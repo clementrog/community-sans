@@ -25,6 +25,8 @@ const TALL = 0.65;
 const REACH = 0.3;
 /** The largest horizontal gap closed between a stem and a nearby bar or bowl end. */
 const GAP = 26;
+/** A stem that stops further than this from a line was drawn short: it stays. */
+const SHORT_OF = 32;
 
 const size = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const lineLength = (line: Line) => line.reduce((d, p, i) => (i ? d + size(line[i - 1], p) : 0), 0);
@@ -106,6 +108,22 @@ function pullLeftEndToStem(bar: Line, stem: Line): Line {
   return back ? pulled.reverse() : pulled;
 }
 
+/** Where a stem ends near `edge`: on the bar or bowl that crosses it there, so that it doesn't poke through, or on the line itself. */
+function endOf(stem: Line, others: Line[], edge: number): number {
+  const { top, bottom } = box(stem);
+  const x = stemAt(stem, edge === CAP ? top : bottom);
+  const met = others
+    .flatMap((line) =>
+      line.slice(1).flatMap((b, i) => {
+        const a = line[i];
+        return a[0] > x === b[0] > x ? [] : [a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])];
+      }),
+    )
+    .filter((y) => y >= CAP && y <= BASELINE && Math.abs(y - edge) <= SHORT_OF);
+  if (!met.length) return edge;
+  return edge === CAP ? Math.min(...met) : Math.max(...met);
+}
+
 const STEM_CAPS = new Set("HBDKPTÞ");
 
 /** Multi-stroke capitals and ligatures with full-height stems and joined bars/bowls. Other glyphs stay as they were. */
@@ -119,7 +137,7 @@ export function joinStems(glyph: string, lines: Line[]): Line[] {
     const bars = lines.filter((_, i) => i !== stemIdx);
     if (!bars.every(isBar)) return lines;
     const [topBar, botBar] = box(bars[0]).top < box(bars[1]).top ? [bars[0], bars[1]] : [bars[1], bars[0]];
-    if (box(topBar).bottom > CAP + 32 || box(botBar).top < BASELINE - 32) return lines;
+    if (box(topBar).bottom > CAP + SHORT_OF || box(botBar).top < BASELINE - SHORT_OF) return lines;
     const stem = lines[stemIdx];
     const sx = (box(stem).left + box(stem).right) / 2;
     const toTop = Math.max(CAP, barAt(topBar, sx));
@@ -149,15 +167,16 @@ export function joinStems(glyph: string, lines: Line[]): Line[] {
     return out.map((l, i) => (i === stemIdx || !bodyFilter(l) || !isBar(l) ? l : pullLeftEndToStem(l, stem)));
   }
 
-  // Capital stems with bowls or legs (H, B, D, P, K, Þ): full-height stems stand on [CAP, BASELINE] and bowls meet their stem.
+  // Capital stems with bowls or legs (H, B, D, P, K, T, Þ): full-height stems stand on the lines, or on the bar or bowl that crosses them there, and bowls meet their stem.
   if (STEM_CAPS.has(glyph)) {
     const stemIdxs = lines.map((l, i) => (isStem(l) ? i : -1)).filter((i) => i >= 0);
     if (!stemIdxs.length) return lines;
     const out = lines.map((l, i) => {
       if (!stemIdxs.includes(i)) return l;
       const { top, bottom } = box(l);
-      if (top > CAP + 32 || bottom < BASELINE - 32) return l;
-      return stretchY(l, CAP, BASELINE);
+      if (top > CAP + SHORT_OF || bottom < BASELINE - SHORT_OF) return l;
+      const others = lines.filter((_, k) => k !== i);
+      return stretchY(l, endOf(l, others, CAP), endOf(l, others, BASELINE));
     });
     if ("BDPÞ".includes(glyph) && stemIdxs.length === 1) {
       const stem = out[stemIdxs[0]];

@@ -21,7 +21,6 @@ const X_LINE = 146;
 const CAP = 108;
 const BASELINE = 258;
 const ASCENDER = 96;
-const CAP_ACCENT = 72;
 const DOT = 104;
 /** A line turns back once it has gone this far the other way: less is the hand's wobble. */
 const TURN = 25;
@@ -36,15 +35,9 @@ const FIT_TAIL = 304;
 const TAIL = 316;
 /** Past the seam, the width goes back to the hand's own over this many units. */
 const BLEND = 24;
-/** Lowercase and uppercase letters drawn with an accent above them: `fit` scaled base and accent together, crushing the base. */
-const LOWER_ACCENTED = new Set("éèàñüäöåáíóúâêîôûëïùãõìò");
-const UPPER_ACCENTED = new Set("ÅÄÖÜÉÑ");
-const NARROW_ACCENTED = new Set("íìîï");
-/** Minimum vertical clearance between a restored base letter and its accent above. */
-const LOWER_GAP = 16;
-const UPPER_GAP = 16;
-/** Strokes whose vertical intervals come within this many units belong to the same part (e.g. an É's bars and stem). */
-const CLUSTER_GAP = 10;
+/** The line a hyphen sits on, and the widest a ~ gets, a little more than a +. */
+const DASH_LINE = 206;
+const TILDE = 104;
 
 const length = (line: Line) => line.reduce((d, p, i) => (i ? d + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
 
@@ -77,73 +70,6 @@ function sideOf(glyph: string): Side | null {
   if (glyph === "i") return { from: BASELINE, way: -1, start: BASELINE, part: X_LINE, end: DOT, round: false };
   if (glyph === "j") return { from: FIT_TAIL, way: -1, start: TAIL, part: X_LINE, end: DOT, round: false };
   return null;
-}
-
-/**
- * An accented letter (`é`, `û`, `É`, `Å`, …) whose base was shrunk to make room for the accent:
- * restores the base to the x-height or cap-height line and keeps the accent clear above it.
- */
-function setAccented(glyph: string, lines: Line[]): Line[] {
-  if (lines.length < 2 || lines.some((l) => !l.length)) return lines;
-  const upper = UPPER_ACCENTED.has(glyph);
-  const target = upper ? CAP : X_LINE;
-  const ceiling = upper ? CAP_ACCENT : ASCENDER - 2;
-  const gap = upper ? UPPER_GAP : LOWER_GAP;
-
-  // Group strokes into vertical clusters separated by whitespace: the lowest cluster is the base letter, the rest are accents.
-  const spans = lines
-    .map((line, i) => {
-      const ys = line.map(([, y]) => y);
-      return { i, min: Math.min(...ys), max: Math.max(...ys) };
-    })
-    .sort((a, b) => a.min - b.min);
-  const clusters: { items: number[]; min: number; max: number }[] = [];
-  for (const s of spans) {
-    const last = clusters[clusters.length - 1];
-    if (last && s.min <= last.max + CLUSTER_GAP) {
-      last.items.push(s.i);
-      last.max = Math.max(last.max, s.max);
-    } else {
-      clusters.push({ items: [s.i], min: s.min, max: s.max });
-    }
-  }
-  if (clusters.length < 2) return lines;
-  const bodyCluster = clusters[clusters.length - 1];
-  const bodySet = new Set(bodyCluster.items);
-  const [bodyTop, bodyBottom] = [bodyCluster.min, bodyCluster.max];
-  if (bodyBottom < BASELINE - 25 || bodyTop <= target) return lines;
-
-  const taller = (BASELINE - target) / (bodyBottom - bodyTop);
-  if (!(taller > 1 && taller <= MOST)) return lines;
-  const wider = NARROW_ACCENTED.has(glyph) ? 1 : taller ** WIDEN;
-  const bodyXs = bodyCluster.items.flatMap((i) => lines[i].map(([x]) => x));
-  const mid = (Math.min(...bodyXs) + Math.max(...bodyXs)) / 2;
-
-  const accYs = lines.flatMap((line, i) => (bodySet.has(i) ? [] : line.map(([, y]) => y)));
-  const [accTop, accBottom] = [Math.min(...accYs), Math.max(...accYs)];
-  const accMaxBottom = target - gap;
-  const shiftY = accBottom > accMaxBottom ? accMaxBottom - accBottom : 0;
-  const newAccTop = accTop + shiftY;
-  const newAccBottom = accBottom + shiftY;
-  const accRoom = accMaxBottom - ceiling;
-  const accH = newAccBottom - newAccTop;
-  const accScaleY = newAccTop < ceiling && accH > 0 ? Math.min(1, accRoom / accH) : 1;
-  const accScaleX = Math.sqrt(accScaleY);
-  const accXs = lines.flatMap((line, i) => (bodySet.has(i) ? [] : line.map(([x]) => x)));
-  const accMid = (Math.min(...accXs) + Math.max(...accXs)) / 2;
-
-  const set = lines.map((line, i) => {
-    if (bodySet.has(i)) {
-      return line.map(([x, y]) => [mid + (x - mid) * wider, BASELINE - (bodyBottom - y) * taller]);
-    }
-    const anchorX = mid + (accMid - mid) * wider;
-    const baseY = newAccTop < ceiling ? accMaxBottom : newAccBottom;
-    return line.map(([x, y]) => [
-      anchorX + (x - accMid) * (accScaleY < 1 ? accScaleX : wider),
-      baseY - (newAccBottom - (y + shiftY)) * accScaleY,
-    ]);
-  });
-  return centred(set);
 }
 
 /**
@@ -183,6 +109,15 @@ function setCedilla(glyph: string, lines: Line[]): Line[] {
     return line.map(([x, y]) => [mid + (x - mid) * wider, tailTargetTop + (y - tailTop) * tailScale]);
   });
   return centred(set);
+}
+
+/** A ~ is set on the lines by its height alone, so a flat one came out wider than a W: it is brought down to `TILDE`. */
+function setTilde(lines: Line[]): Line[] {
+  const [xs, ys] = [lines.flat().map(([x]) => x), lines.flat().map(([, y]) => y)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  if (!(right - left > TILDE)) return lines;
+  const scale = TILDE / (right - left);
+  return lines.map((line) => line.map(([x, y]) => [CENTRE + (x - (left + right) / 2) * scale, DASH_LINE + (y - (top + bottom) / 2) * scale]));
 }
 
 /**
@@ -227,8 +162,8 @@ function centred(lines: Line[]): Line[] {
 /** The letter with its round part as tall as an o. Any other glyph, or one whose round part can't be told, as it was. */
 export function toXHeight(glyph: string, lines: Line[]): Line[] {
   if (glyph === "þ") return setThorn(lines);
-  if (LOWER_ACCENTED.has(glyph) || UPPER_ACCENTED.has(glyph)) return setAccented(glyph, lines);
   if (glyph === "ç" || glyph === "Ç") return setCedilla(glyph, lines);
+  if (glyph === "~") return setTilde(lines);
   const side = sideOf(glyph);
   const points = lines.flat();
   if (!side || !points.length) return lines;

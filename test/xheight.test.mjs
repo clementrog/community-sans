@@ -74,22 +74,33 @@ test("x-height: a letter whose round part can't be told stays as it was", () => 
   assert.equal(toXHeight("h", wobble), wobble);
 });
 
-test("x-height: accented letters restore their base to x-height or cap-height with clear accents", () => {
-  // Lowercase é with shrunk base (165..258) and acute accent above (96..128)
-  const e = [arc(173, 211.5, 40, 46.5, -20, 310), line([160, 128], [186, 96])];
-  const [eBody, eAcc] = toXHeight("é", e);
-  assert.deepEqual(ends([eBody]), [146, 258]);
-  assert.ok(ends([eAcc])[1] <= 131, `accent bottom ${ends([eAcc])[1]} should stay clear of x-height`);
-
-  // Multi-stroke uppercase É with shrunk base (132..258) and acute accent (78..108)
-  const E = [line([135, 134], [135, 258]), line([135, 132], [205, 132]), line([135, 192], [190, 192]), line([135, 258], [210, 258]), line([168, 108], [192, 78])];
-  const ESet = toXHeight("É", E);
-  assert.deepEqual(ends(ESet.slice(0, 4)), [108, 258]);
-  assert.ok(ends([ESet[4]])[1] <= 93 && ends([ESet[4]])[0] >= 71, `É accent ${ends([ESet[4]])}`);
-
-  // ç and Ç bring their c/C down to the baseline with the cedilla underneath
+test("x-height: a ç's and a Ç's c stands on the baseline, with the cedilla under it", () => {
   const c = [arc(173, 192, 40, 46, -40, -320), line([173, 242], [180, 275], [168, 300])];
   const [cBody, cTail] = toXHeight("ç", c);
   assert.deepEqual(ends([cBody]), [146, 258]);
   assert.ok(ends([cTail])[0] >= 258 && ends([cTail])[1] <= 309);
+  const C = [arc(173, 171.5, 60, 63.5, -40, -320), line([173, 244], [180, 275], [168, 300])];
+  const [CBody, CTail] = toXHeight("Ç", C);
+  assert.deepEqual(ends([CBody]), [108, 258]);
+  assert.ok(ends([CTail])[0] >= 258 && ends([CTail])[1] <= 309);
+  const whole = [line([173, 146], [140, 200], [173, 243], [168, 300])];
+  assert.equal(toXHeight("ç", whole), whole, "in one line, the cedilla can't be told from the c");
+});
+
+test("x-height: an ð's bowl is as tall as an o", () => {
+  const drawn = [line([150, 96], [213, 200]).concat(arc(173, 214, 40, 44, -20, 270)), line([155, 126], [195, 96])];
+  const [body] = toXHeight("ð", drawn);
+  assert.deepEqual(ends([body]), [96, 258]);
+  assert.ok(Math.abs(body.at(-1)[1] - 146) < 3, `bowl top at ${body.at(-1)[1]}`);
+});
+
+test("x-height: a flat ~ is no wider than its cap, around the line of a hyphen, and a small one stays as it was", () => {
+  const wave = (width, tall) => [Array.from({ length: 41 }, (_, i) => [173 - width / 2 + (width * i) / 40, 206 - (tall / 2) * Math.sin((i / 40) * 2 * Math.PI)])];
+  const [flat] = toXHeight("~", wave(180, 32));
+  const xs = flat.map(([x]) => x);
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 104) < 0.01);
+  const [top, bottom] = ends([flat]);
+  assert.ok(Math.abs((top + bottom) / 2 - 206) <= 1);
+  const small = wave(90, 32);
+  assert.equal(toXHeight("~", small), small);
 });

@@ -14,6 +14,8 @@ const WORDS = {
   History: ["Évolution", "Verlauf", "Historial", "Cronologia", "Geschiedenis", "Evolução", "これまでの変化", "변화 기록", "演变历程", "演變紀錄"],
   Contributors: ["Participants", "Mitwirkende", "Participantes", "Partecipanti", "Deelnemers", "Participantes", "参加者", "참여자", "参与者", "參與者"],
   "Make letters move": ["Anime les lettres", "In Bewegung", "Mueve las letras", "Muovi le lettere", "Letters animeren", "Anime as letras", "文字を動かす", "글자 움직이기", "让字母动起来", "讓字母動起來"],
+  "Write in cursive": ["Écris en cursive", "In Schreibschrift", "Letra ligada", "Scrivi in corsivo", "Schrijfletters", "Escreva em cursiva", "筆記体で書く", "필기체로 쓰기", "写连笔字", "英文草寫"],
+  new: ["nouveau", "neu", "nuevo", "nuovo", "nieuw", "novo", "new", "new", "new", "new"],
   "Builder notes": ["Les coulisses", "Making-of", "Cómo se hizo", "Il progetto", "Het verhaal", "Bastidores", "制作ノート", "제작 노트", "制作手记", "製作筆記"],
   Language: ["Langue", "Sprache", "Idioma", "Lingua", "Taal", "Idioma", "言語", "언어", "语言", "語言"],
 
@@ -100,8 +102,21 @@ const WORDS = {
   // 3. The loop, saved.
   "Save and share it": ["Enregistre et partage", "Speichere und teile sie", "Guárdala y compártela", "Salvala e condividila", "Bewaar en deel", "Salve e compartilhe", "保存してシェアする", "저장하고 공유하기", "保存并分享", "儲存並分享"],
   "Your name": ["Ton nom", "Dein Name", "Tu nombre", "Il tuo nome", "Je naam", "Seu nome", "名前", "이름", "你的名字", "你的名字"],
+  "Your X handle": ["Ton compte X", "Dein X-Konto", "Tu cuenta de X", "Il tuo account X", "Je X-account", "Seu perfil no X", "Xのアカウント", "X 계정", "你的 X 账号", "你的 X 帳號"],
+  Optional: ["Facultatif", "Optional", "Opcional", "Facoltativo", "Optioneel", "Opcional", "任意", "선택 사항", "选填", "選填"],
   "Save it": ["Enregistrer", "Speichern", "Guardar", "Salva", "Bewaren", "Salvar", "保存する", "저장하기", "保存", "儲存"],
-  "Once saved, anyone can watch it and use it.": ["Ensuite, tout le monde pourra la voir et l’utiliser.", "Danach können alle die Animation ansehen und verwenden.", "Después, cualquiera podrá verla y usarla.", "Poi chiunque potrà vederla e usarla.", "Na het bewaren kan iedereen de animatie bekijken en gebruiken.", "Depois de salvar, qualquer pessoa pode ver e usar.", "保存すると、誰でも見たり使ったりできるようになります。", "저장하면 누구나 이 애니메이션을 보고 쓸 수 있어요.", "保存后，任何人都可以观看和使用这段动画。", "儲存後，任何人都能觀看和使用這段小動畫。"],
+  "Once saved, anyone can watch it and use it. Only I see your handle, so I can say thanks.": [
+    "Ensuite, tout le monde pourra la voir et l’utiliser. Je suis le seul à voir ton compte X, c’est pour te dire merci.",
+    "Danach können alle die Animation ansehen und verwenden. Dein X-Konto sehe nur ich, damit ich mich bedanken kann.",
+    "Después, cualquiera podrá verla y usarla. Tu cuenta de X solo la veo yo, para darte las gracias.",
+    "Poi chiunque potrà vederla e usarla. Il tuo account X lo vedo solo io, per dirti grazie.",
+    "Na het bewaren kan iedereen de animatie bekijken en gebruiken. Je X-account zie alleen ik, zodat ik je kan bedanken.",
+    "Depois de salvar, qualquer pessoa pode ver e usar. Só eu vejo seu perfil no X, para poder agradecer.",
+    "保存すると、誰でも見たり使ったりできるようになります。Xのアカウントは私にしか見えません。お礼を伝えるためのものです。",
+    "저장하면 누구나 이 애니메이션을 보고 쓸 수 있어요. X 계정은 저만 볼 수 있고, 감사 인사를 전하는 데만 써요.",
+    "保存后，任何人都可以观看和使用这段动画。你的 X 账号只有我能看到，方便我向你道谢。",
+    "儲存後，任何人都能觀看和使用這段小動畫。你的 X 帳號只有我看得到，方便我向你道謝。",
+  ],
   "Saved. This link plays it:": ["C’est enregistré. Voici le lien pour la voir\u00a0:", "Gespeichert. Hier geht’s zur Animation:", "Animación guardada. Puedes verla aquí:", "Animazione salvata. Puoi vederla qui:", "Bewaard. Hier kun je de animatie bekijken:", "Animação salva. Aqui está o link para ver:", "保存しました。このリンクから再生できます：", "저장했어요. 이 링크에서 볼 수 있어요:", "已保存。打开这个链接就能看：", "已儲存。打開這個連結就能播放："],
   Copy: ["Copier", "Kopieren", "Copiar", "Copia", "Kopieer", "Copiar", "コピー", "복사", "复制", "複製"],
   Copied: ["Copié", "Kopiert", "Copiado", "Copiato", "Gekopieerd", "Copiado", "コピーしました", "복사됨", "已复制", "已複製"],
@@ -144,8 +159,6 @@ const WORDS = {
 
   // The wall, with the names of our own loops. Other people's keep the name they gave them.
   "The wall": ["Le mur", "Die Wand", "El muro", "Il muro", "De muur", "O mural", "ウォール", "갤러리", "作品墙", "展示牆"],
-  "Your turn": ["À toi", "Du bist dran", "Te toca a ti", "Tocca a te", "Nu jij", "Sua vez", "作ってみる", "직접 해 보기", "轮到你了", "換你了"],
-  "your/turn": ["à/toi", "jetzt/du", "te/toca", "tocca/a te", "nu/jij", "sua/vez", null, null, null, null], // drawn on two lines, so only in letters the font has
   "the H does push-ups": ["le H fait des pompes", "das H macht Liegestütze", "la H hace flexiones", "la H fa le flessioni", "de H doet push-ups", "o H faz flexões", "腕立て伏せするH", "팔굽혀펴기하는 H", "H 在做俯卧撑", "H 在做伏地挺身"],
   "the s is hungry": ["le s a faim", "das s hat Hunger", "la s tiene hambre", "la s ha fame", "de s heeft honger", "o s está com fome", "お腹をすかせたs", "배고픈 s", "s 饿了", "s 肚子餓了"],
   "it's raining commas": ["il pleut des virgules", "es regnet Kommas", "llueven comas", "piovono virgole", "het regent komma’s", "chuva de vírgulas", "カンマの雨", "비처럼 내리는 쉼표", "下起逗号雨", "下起逗號雨"],

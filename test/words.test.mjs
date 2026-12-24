@@ -26,10 +26,8 @@ test("every sentence of the page has its line in each language", () => {
   const missing = sentences().filter((words) => !Object.hasOwn(WORDS, words) && !names.includes(words) && !ids.includes(words) && words !== "aria-label");
   assert.deepEqual(missing, []);
   for (const [english, lines] of Object.entries(WORDS)) {
-    // Drawn in the crowd's letters, so it stays in English where nobody draws the script.
-    const spoken = english === "your/turn" ? LANGS.filter((lang) => !/^(ja|ko|zh)/.test(lang)) : LANGS;
     assert.equal(lines.length, LANGS.length - 1, english);
-    assert.equal(lines.filter(Boolean).length, spoken.length - 1, english);
+    assert.equal(lines.filter(Boolean).length, LANGS.length - 1, english);
   }
 });
 

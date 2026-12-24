@@ -2,6 +2,7 @@
 // A move's code never runs here. It runs in cage.html, and only its lines come back.
 // Its sentences are in English here, and words.js, which comes first, says them in the visitor's language.
 
+import { mp4 } from "./mp4.js";
 import { still } from "./still.js";
 
 // Without words.js, the page works all the same, in English.
@@ -23,7 +24,7 @@ if (["clementrog.github.io", "clementrog.com"].includes(location.hostname)) loca
 
 // ---- the cage ----
 
-const machine = Promise.all(["letters.json", "kit.js", "frames.js"].map((file) => text(file))).then(([letters, kit, frames]) => `const LETTERS = ${letters};\n${kit}\n${frames}`);
+const machine = Promise.all(["letters.json", "kit.js", "frames.js", "pack.js"].map((file) => text(file))).then(([letters, ...scripts]) => `const LETTERS = ${letters};\n${scripts.join("\n")}`);
 const waiting = new Map();
 const cage = document.createElement("iframe");
 cage.setAttribute("sandbox", "allow-scripts");
@@ -52,32 +53,52 @@ async function make(code) {
     cage.contentWindow.postMessage({ id, machine: script, code }, "*");
   });
   if (answer.error || !answer.film) throw new Error(String(answer.error ?? "Nothing came back."));
-  const { title, by, seconds, frames } = answer.film;
-  // The limits of frames.js, once more: that file runs beside the stranger's code, this one doesn't.
+  const { title, by, seconds, starts, numbers } = answer.film;
+  if (!(seconds >= 1 && seconds <= 10) || !(starts instanceof Uint32Array) || !(numbers instanceof Float32Array) || !fine(starts, numbers)) throw new Error("Nothing to play.");
+  return { title: String(title).slice(0, 80), by: String(by).slice(0, 40), seconds, starts, numbers };
+}
+
+/** If every frame of a packed film (pack.js) is whole, and within the limits of frames.js: that file runs beside the stranger's code, this one doesn't. */
+function fine(starts, numbers) {
+  if (!starts.length || starts.length > 600) return false;
   let total = 0;
-  const all = (list, fine) => Array.from(list).every(fine); // Array.from, as every() skips the holes of a list
-  const pair = (line) => Array.isArray(line) && line.length >= 4 && line.length % 2 === 0 && all(line, (n) => Number.isFinite(n) && Math.abs(n) <= 100_000) && line[0] <= 2160;
-  const light = (lines) => {
-    if (!Array.isArray(lines) || lines.length > 600) return false;
-    const size = lines.reduce((sum, line) => sum + (line?.length ?? 0), 0);
-    return size <= 2 * (12_000 + 600) && (total += size) <= 2 * 3_000_000 && all(lines, pair);
-  };
-  if (!(seconds >= 1 && seconds <= 10) || !Array.isArray(frames) || !frames.length || frames.length > 600 || !all(frames, light)) throw new Error("Nothing to play.");
-  return { title: String(title).slice(0, 80), by: String(by).slice(0, 40), seconds, frames };
+  for (let i = 0; i < starts.length; i++) {
+    if (i && starts[i] === starts[i - 1]) continue;
+    let at = starts[i];
+    const count = numbers[at++];
+    if (!(count >= 0 && count <= 600)) return false; // nor when there is nothing there
+    let size = 0;
+    for (let line = 0; line < count; line++) {
+      const long = numbers[at++];
+      if (!(long >= 4 && long % 2 === 0 && (size += long) <= 2 * (12_000 + 600) && at + long <= numbers.length && numbers[at] <= 2160)) return false;
+      for (const end = at + long; at < end; at++) if (!(Math.abs(numbers[at]) <= 100_000)) return false;
+    }
+    if ((total += size) > 2 * 3_000_000) return false;
+  }
+  return true;
+}
+
+/** One frame of a film as lists again, each line [width, ink, x, y, …]. */
+function linesOf({ starts, numbers }, i) {
+  let at = starts[i];
+  return Array.from({ length: numbers[at++] }, () => {
+    const long = numbers[at++];
+    return Array.from(numbers.subarray(at, (at += long)));
+  });
 }
 
 // ---- drawing ----
 
-/** One line through the middles of its points, as the site draws the letters. */
-function trace(pen, line) {
-  pen.lineWidth = line[0];
-  pen.globalAlpha = line[1];
+/** One line of a film, which begins at `at` and stops before `end`, through the middles of its points, as the site draws the letters. */
+function trace(pen, numbers, at, end) {
+  pen.lineWidth = numbers[at];
+  pen.globalAlpha = numbers[at + 1];
+  const [first, last] = [at + 2, end - 2];
   pen.beginPath();
-  pen.moveTo(line[2], line[3]);
-  const last = line.length - 2;
-  if (last === 2) pen.lineTo(line[2] + 0.01, line[3]);
-  for (let i = 4; i < last; i += 2) pen.quadraticCurveTo(line[i], line[i + 1], (line[i] + line[i + 2]) / 2, (line[i + 1] + line[i + 3]) / 2);
-  if (last > 2) pen.lineTo(line[last], line[last + 1]);
+  pen.moveTo(numbers[first], numbers[first + 1]);
+  if (last === first) pen.lineTo(numbers[first] + 0.01, numbers[first + 1]);
+  for (let i = first + 2; i < last; i += 2) pen.quadraticCurveTo(numbers[i], numbers[i + 1], (numbers[i] + numbers[i + 2]) / 2, (numbers[i + 1] + numbers[i + 3]) / 2);
+  if (last > first) pen.lineTo(numbers[last], numbers[last + 1]);
   pen.stroke();
 }
 
@@ -89,7 +110,7 @@ function sign(pen) {
   pen.fillText(PAGE.replace("https://", ""), STAGE - 40, STAGE - 40);
 }
 
-function draw(canvas, lines, ink, paper, signed) {
+function draw(canvas, { starts, numbers }, i, ink, paper, signed) {
   const pen = canvas.getContext("2d");
   const k = canvas.width / STAGE;
   pen.setTransform(k, 0, 0, k, 0, 0);
@@ -99,13 +120,18 @@ function draw(canvas, lines, ink, paper, signed) {
   if (signed) sign(pen);
   pen.strokeStyle = ink;
   pen.lineCap = pen.lineJoin = "round";
-  for (const line of lines) if (line[0] > 0 && line[1] > 0) trace(pen, line);
+  let at = starts[i];
+  for (let left = numbers[at++]; left > 0; left--) {
+    const end = at + 1 + numbers[at++];
+    if (numbers[at] > 0 && numbers[at + 1] > 0) trace(pen, numbers, at, end);
+    at = end;
+  }
 }
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const phone = matchMedia("(max-width: 860px)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
-const playing = new Map(); // canvas → { film, from }
+const playing = new Map(); // canvas → { film, from, drawn }
 const inSight = new Set();
 const sight = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => inSight[isIntersecting ? "add" : "delete"](target)));
 
@@ -114,12 +140,33 @@ const line = () => (dark.matches ? "#0a0a0a" : "#fafafa");
 
 function play(canvas, film, from = performance.now()) {
   playing.delete(canvas); // so that the last one to start is the last in the list
-  playing.set(canvas, { film, from });
+  playing.set(canvas, { film, from, drawn: "" });
   canvas.dataset.on = "";
   // Out of sight, it waits on a frame from its middle.
-  draw(canvas, film.frames[film.frames.length >> 1], line());
+  paint(canvas, film.starts.length >> 1);
   sight.observe(canvas);
+  if (canvas !== $("stage")) sizes.observe(canvas);
 }
+
+/** Draws a frame of what plays on a canvas, unless it is already there: a loop may rest, and a screen may be faster than the film. */
+function paint(canvas, i) {
+  const one = playing.get(canvas);
+  const frame = `${one.film.starts[i]} ${line()} ${canvas.width}`;
+  if (frame === one.drawn) return;
+  one.drawn = frame;
+  one.i = i;
+  draw(canvas, one.film, i, line());
+}
+
+/** On the wall, a loop is drawn as large as it is shown, no larger. For two pixels a point at least, so that it stays sharp when the window moves to a finer screen. */
+const sizes = new ResizeObserver((entries) => {
+  for (const { target: canvas, contentRect: { width, height } } of entries) {
+    const size = Math.min(480, Math.ceil(Math.min(width, height) * Math.max(2, devicePixelRatio)));
+    if (!size || canvas.width === size) continue;
+    canvas.width = canvas.height = size; // which clears it
+    if (playing.has(canvas)) paint(canvas, playing.get(canvas).i);
+  }
+});
 
 let before = 0;
 let slow = 0;
@@ -138,7 +185,7 @@ requestAnimationFrame(function tick(time) {
     if (!canvas.isConnected) playing.delete(canvas);
     else if (inSight.has(canvas) && (!up || canvas === $("stage"))) {
       const k = calm.matches && canvas !== $("stage") ? 0 : (((time - from) / 1000 / film.seconds) % 1 + 1) % 1;
-      draw(canvas, film.frames[Math.floor(k * film.frames.length)], line());
+      paint(canvas, Math.floor(k * film.starts.length));
     }
   }
 });
@@ -179,7 +226,7 @@ $("player").hidden = !up;
 $("wall").inert = up;
 
 /** Where a move hangs on the wall. */
-const tileOf = (move) => (move === mine ? yours : [...tiles].find(([, one]) => one.rest === move.rest)?.[0]);
+const tileOf = (move) => (move === mine && tiles.has(yours) ? yours : [...tiles].find(([, one]) => one.rest === move.rest)?.[0]);
 const middle = (box) => [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
 function inView(tile) {
   const [x, y] = middle(tile.getBoundingClientRect());
@@ -342,7 +389,7 @@ $("play").onclick = async () => {
   $("name").value = mine.by;
   $("unsaved").hidden = false;
   $("saved").hidden = true;
-  put($("refused"), "Once saved, anyone can watch it and use it.");
+  put($("refused"), "Once saved, anyone can watch it and use it. Only I see your handle, so I can say thanks.");
   heads[2].disabled = false;
   showMine();
   heads[2].focus({ preventScroll: true }); // the button just pressed is gone
@@ -352,7 +399,7 @@ function showMine() {
   address(mine.rest);
   const change = () => {
     if (!heads[2].disabled) step(3);
-    turnOver();
+    hangMine();
   };
   if (now === mine) change();
   else turnTo(mine, change);
@@ -367,12 +414,12 @@ $("name").oninput = () => {
 };
 $("save").onclick = async () => {
   const made = mine;
-  $("save").disabled = $("name").disabled = true;
+  $("save").disabled = $("name").disabled = $("handle").disabled = true;
   const { title, by } = made;
-  const saved = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: made.code, by, title, still: still(made.film) }), signal: AbortSignal.timeout(15_000) })
+  const saved = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: made.code, by, x: $("handle").value, title, still: still({ frames: Array.from(made.film.starts, (_, i) => linesOf(made.film, i)) }) }), signal: AbortSignal.timeout(15_000) })
     .then((res) => res.json())
     .catch(() => null);
-  $("save").disabled = $("name").disabled = false;
+  $("save").disabled = $("name").disabled = $("handle").disabled = false;
   if (mine !== made) return;
   if (!saved?.id) return put($("refused"), saved?.error ?? "Not saved. Try again.");
   made.rest = `/${saved.id}`;
@@ -413,36 +460,25 @@ let filmed = null; // the film of `mine`, once made on a phone
 const share = () => navigator.share({ files: [filmed] }).catch(() => {});
 $("film").onclick = () => (filmed ? share() : record());
 
-/** The loop as a film, drawn once in real time: at least 5 seconds, so a short loop comes round again. */
+/** The loop as a film of at least 5 seconds, so a short loop comes round again. */
 async function record() {
   const { film, title } = mine;
   const button = $("film");
   const canvas = Object.assign(document.createElement("canvas"), { width: STAGE, height: STAGE });
-  const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => window.MediaRecorder?.isTypeSupported(t));
-  if (!type || !canvas.captureStream) return answer(button, "Can't film here", "Download the film");
-  const length = film.seconds * Math.ceil(5 / film.seconds);
-  draw(canvas, film.frames[0], "#0a0a0a", "#fff", true);
-  const recorder = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: 12_000_000 });
-  const parts = [];
-  recorder.ondataavailable = ({ data }) => parts.push(data);
-  const done = new Promise((resolve) => (recorder.onstop = resolve));
+  const once = film.starts.length;
+  const count = once * Math.ceil(5 / film.seconds);
+  const shoot = (i) => {
+    draw(canvas, film, i % once, "#0a0a0a", "#fff", true);
+    put(button, "Filming, {seconds}", { seconds: Math.ceil((count - i) / 60) });
+  };
   button.disabled = filming = true;
-  recorder.start();
-  const from = performance.now();
-  await new Promise((resolve) => {
-    (function shoot() {
-      const seconds = (performance.now() - from) / 1000;
-      if (seconds >= length) return resolve();
-      draw(canvas, film.frames[Math.floor(((seconds / film.seconds) % 1) * film.frames.length)], "#0a0a0a", "#fff", true);
-      put(button, "Filming, {seconds}", { seconds: Math.ceil(length - seconds) });
-      requestAnimationFrame(shoot);
-    })();
-  });
-  recorder.stop();
-  await done;
+  const made = await mp4(canvas, count, shoot)
+    .catch((error) => (console.warn("filming live", error), live(canvas, count, shoot)))
+    .catch((error) => console.error("the film", error));
   button.disabled = filming = false;
+  if (!made) return answer(button, "Can't film here", "Download the film");
   put(button, "Download the film");
-  const file = new File(parts, `${slug(title)}.${type.includes("mp4") ? "mp4" : "webm"}`, { type: type.split(";")[0] });
+  const file = new File([made], `${slug(title)}.${made.type.includes("mp4") ? "mp4" : "webm"}`, { type: made.type });
   // A phone saves a film through its share sheet, a computer in its downloads.
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
     if (mine.film !== film) return; // another loop was made meanwhile
@@ -453,6 +489,37 @@ async function record() {
   const url = URL.createObjectURL(file);
   Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+/** For a browser that can't make an MP4 by itself: the canvas recorded in real time. Out of sight it stands still, so that take is thrown away, and another one starts once the page is back. */
+async function live(canvas, count, shoot) {
+  const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => window.MediaRecorder?.isTypeSupported(t));
+  if (!type || !canvas.captureStream) return null;
+  let cut;
+  const hide = () => (cut ||= document.hidden);
+  document.addEventListener("visibilitychange", hide);
+  let parts;
+  do {
+    cut = document.hidden;
+    parts = [];
+    shoot(0);
+    const recorder = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: 12_000_000 });
+    recorder.ondataavailable = ({ data }) => parts.push(data);
+    const done = new Promise((resolve) => (recorder.onstop = resolve));
+    recorder.start();
+    const from = performance.now();
+    await new Promise((resolve) => {
+      requestAnimationFrame(function next() {
+        const i = Math.floor(((performance.now() - from) / 1000) * 60);
+        if (cut || i >= count) return resolve();
+        shoot(i);
+        requestAnimationFrame(next);
+      });
+    });
+    recorder.stop();
+    await done;
+  } while (cut);
+  document.removeEventListener("visibilitychange", hide);
+  return new Blob(parts, { type: type.split(";")[0] });
 }
 const slug = (title) => title.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "my-move";
 
@@ -542,27 +609,15 @@ function fit() {
 }
 new ResizeObserver(fit).observe($("wall"));
 
-/** One tile says "your turn", until the visitor's own loop takes its place. */
-const yours = Object.assign(document.createElement("button"), { type: "button" });
+/** The visitor's own loop, on the wall once it is made. */
+const yours = Object.assign(document.createElement("button"), { type: "button", onclick: showMine });
 yours.append(Object.assign(document.createElement("canvas"), { width: 480, height: 480 }), document.createElement("span"));
-yours.setAttribute("aria-label", "");
-put(yours.getAttributeNode("aria-label"), "Your turn");
-yours.onclick = () => {
-  step(1);
-  $("idea").focus();
-};
-function turnOver() {
+function hangMine() {
   tiles.set(yours, mine);
+  if (!yours.isConnected) $("others").insertBefore(yours, $("others").children[1] ?? null);
   play(yours.firstChild, mine.film);
   caption(yours.lastChild, mine);
-  yours.removeAttribute("aria-label");
-  yours.onclick = showMine;
-}
-/** The invitation, drawn in the visitor's language. */
-async function invite() {
-  const [above, below] = say("your/turn").split("/");
-  const film = await make((await yourTurn).replace('"your"', JSON.stringify(above)).replace('"turn"', JSON.stringify(below)));
-  if (!tiles.has(yours)) play(yours.firstChild, film);
+  fit();
 }
 
 /** Another language, picked in the menu. words.js has already changed its own sentences. */
@@ -571,7 +626,6 @@ document.addEventListener("languagepicked", () => {
   tiles.forEach((move, button) => caption(button.lastChild, move));
   if (mine?.rest) posting(location.origin + home + mine.rest);
   asking();
-  invite();
 });
 
 // ---- which move ----
@@ -629,7 +683,6 @@ async function open({ hasUAVisualTransition: still } = {}) {
 }
 
 // A loop that can't be read is left out, and the others play.
-const yourTurn = text("moves/your-turn.js");
 const saved = text("/api/font/loops/wall", { signal: AbortSignal.timeout(8000) }).then(JSON.parse).catch((error) => (console.error("the wall", error), {}));
 const listed = await Promise.all(JSON.parse(await text("moves/list.json")).map(async (name) => [name, await text(`moves/${name}.js`).catch((error) => console.error(name, error))]));
 const titleIn = (code) => /^export const title = "(.*)";$/m.exec(code)?.[1];
@@ -644,11 +697,9 @@ try {
 if (up) open();
 if (location.hash !== "#waiting") {
   const { loops: people = [], off = [] } = await saved; // off: those of ours that were taken off the wall
-  $("others").append(yours);
   for (const { id, title, by, code } of people) hang({ code, title, by, rest: `/${id}` });
   ours.forEach((move) => off.includes(move.rest) || hang(move));
   fit();
-  await invite();
 } else {
   // Every move sent as a pull request that nobody has answered yet.
   const trouble = (words) => $("others").append(words);
