@@ -112,9 +112,12 @@
           <li>
             <h2><button type="button" disabled><span>3</span> Save and share it</button></h2>
             <div class="do" id="unsaved">
-              <label class="quiet" for="name">Your name</label>
-              <div class="field"><input id="name" maxlength="40" autocomplete="nickname" /><button class="button dark" id="save" type="button">Save it</button></div>
-              <p class="quiet" id="refused" role="status">Once saved, anyone can watch it and use it.</p>
+              <div class="who">
+                <div><label class="quiet" for="name">Your name</label><input id="name" maxlength="40" autocomplete="nickname" /></div>
+                <div><label class="quiet" for="handle">Your X handle</label><input id="handle" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Optional" aria-describedby="refused" /></div>
+              </div>
+              <div class="buttons"><button class="button dark" id="save" type="button">Save it</button></div>
+              <p class="quiet" id="refused" role="status">Once saved, anyone can watch it and use it. Only I see your handle, so I can say thanks.</p>
             </div>
             <div class="do" id="saved" hidden>
               <label class="quiet" for="address">Saved. This link plays it:</label>

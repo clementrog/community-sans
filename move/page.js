@@ -389,7 +389,7 @@ $("play").onclick = async () => {
   $("name").value = mine.by;
   $("unsaved").hidden = false;
   $("saved").hidden = true;
-  put($("refused"), "Once saved, anyone can watch it and use it.");
+  put($("refused"), "Once saved, anyone can watch it and use it. Only I see your handle, so I can say thanks.");
   heads[2].disabled = false;
   showMine();
   heads[2].focus({ preventScroll: true }); // the button just pressed is gone
@@ -414,12 +414,12 @@ $("name").oninput = () => {
 };
 $("save").onclick = async () => {
   const made = mine;
-  $("save").disabled = $("name").disabled = true;
+  $("save").disabled = $("name").disabled = $("handle").disabled = true;
   const { title, by } = made;
-  const saved = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: made.code, by, title, still: still({ frames: Array.from(made.film.starts, (_, i) => linesOf(made.film, i)) }) }), signal: AbortSignal.timeout(15_000) })
+  const saved = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: made.code, by, x: $("handle").value, title, still: still({ frames: Array.from(made.film.starts, (_, i) => linesOf(made.film, i)) }) }), signal: AbortSignal.timeout(15_000) })
     .then((res) => res.json())
     .catch(() => null);
-  $("save").disabled = $("name").disabled = false;
+  $("save").disabled = $("name").disabled = $("handle").disabled = false;
   if (mine !== made) return;
   if (!saved?.id) return put($("refused"), saved?.error ?? "Not saved. Try again.");
   made.rest = `/${saved.id}`;
