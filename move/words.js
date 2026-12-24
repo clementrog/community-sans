@@ -14,6 +14,8 @@ const WORDS = {
   History: ["Évolution", "Verlauf", "Historial", "Cronologia", "Geschiedenis", "Evolução", "これまでの変化", "변화 기록", "演变历程", "演變紀錄"],
   Contributors: ["Participants", "Mitwirkende", "Participantes", "Partecipanti", "Deelnemers", "Participantes", "参加者", "참여자", "参与者", "參與者"],
   "Make letters move": ["Anime les lettres", "In Bewegung", "Mueve las letras", "Muovi le lettere", "Letters animeren", "Anime as letras", "文字を動かす", "글자 움직이기", "让字母动起来", "讓字母動起來"],
+  "Write in cursive": ["Écris en cursive", "In Schreibschrift", "Letra ligada", "Scrivi in corsivo", "Schrijfletters", "Escreva em cursiva", "筆記体で書く", "필기체로 쓰기", "写连笔字", "英文草寫"],
+  new: ["nouveau", "neu", "nuevo", "nuovo", "nieuw", "novo", "new", "new", "new", "new"],
   "Builder notes": ["Les coulisses", "Making-of", "Cómo se hizo", "Il progetto", "Het verhaal", "Bastidores", "制作ノート", "제작 노트", "制作手记", "製作筆記"],
   Language: ["Langue", "Sprache", "Idioma", "Lingua", "Taal", "Idioma", "言語", "언어", "语言", "語言"],
 
