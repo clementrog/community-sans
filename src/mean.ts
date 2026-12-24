@@ -24,6 +24,9 @@
  * drawn another way too, and starts its own sum. A ☆ drawn as an outline and one
  * drawn as five crossing lines keep their own sums too, however close.
  *
+ * A way only one or two drawings were made in is one person's hand, not the
+ * crowd's: it is shown only until another has `SHARED` of them.
+ *
  * Pure functions with no imports.
  * Points are in drawing-box units.
  */
@@ -63,10 +66,16 @@ const BESIDE = 0.25; // and goes back up the same stem if it stays this close to
  */
 const ARMED = new Set("æ");
 
+/**
+ * How many drawings make a way the crowd's. A ✈ or an Œ is built in so many ways that a single drawing often had the
+ * biggest sum: one person's serifs were everyone's Œ, and almost half the time the ✈ was one person's.
+ */
+const SHARED = 3;
+
 type Line = number[][];
 
-/** The sum of the drawings built one way. */
-export type Group = { n: number; sum: Line[] };
+/** The sum of the drawings built one way. `few`: how many there are, only while that is under `SHARED`. */
+export type Group = { n: number; sum: Line[]; few?: number };
 /** Per way of building the letter: "2" is the first way with 2 lines, "2.1" the next. */
 export type Groups = Record<string, Group>;
 
@@ -322,7 +331,7 @@ export function addDrawing(groups: Groups, lines: Line[], seed?: Line[], glyph =
   }
   if (best && (best.alike || (keys.length >= FORMS && !JOINED.has(glyph)))) {
     const { key, group, lined } = best;
-    add(group, lined, 1);
+    add(group, lined, 1, 1);
     mergeNear(groups, key, glyph);
     return;
   }
@@ -330,7 +339,7 @@ export function addDrawing(groups: Groups, lines: Line[], seed?: Line[], glyph =
   const first = !keys.length && seed?.length === drawn.length ? lineUp(drawn, seed.map((line) => resample(line)), true) : drawn;
   let key = String(drawn.length);
   for (let i = 1; key in groups; i++) key = `${drawn.length}.${i}`;
-  groups[key] = { n: 1, sum: first.map((line) => line.map(([x, y]) => [tenth(x), tenth(y)])) };
+  groups[key] = { n: 1, sum: first.map((line) => line.map(([x, y]) => [tenth(x), tenth(y)])), few: 1 };
 }
 
 /**
@@ -353,10 +362,16 @@ export function fade(groups: Groups, pull = PULL): void {
 
 const meanOf = (group: Group): Line[] => group.sum.map((line) => line.map(([x, y]) => [x / group.n, y / group.n]));
 
-/** Adds `count` drawings whose lined-up mean is `lines` to the sum. */
-function add(group: Group, lines: Line[], count: number): void {
+/** How many drawings a sum is made of, up to `SHARED`. One stored before `few` was has none, and counts as shared. */
+const drawingsIn = (group: Group) => group.few ?? SHARED;
+
+/** Adds drawings whose lined-up mean is `lines` to the sum: `count` is what they weigh by now, `drawings` how many they are. */
+function add(group: Group, lines: Line[], count: number, drawings: number): void {
   group.sum = group.sum.map((line, i) => line.map(([x, y], j) => [tenth(x + lines[i][j][0] * count), tenth(y + lines[i][j][1] * count)]));
   group.n += count;
+  const many = drawingsIn(group) + drawings;
+  if (many < SHARED) group.few = many;
+  else delete group.few;
 }
 
 /** Joins the sum at `key` with any other sum of as many lines whose average has come within `MERGE` of its own and shares its ink alike: the smaller goes into the bigger. */
@@ -369,22 +384,22 @@ function mergeNear(groups: Groups, key: string, glyph: string): void {
     const lined = lineUp(from, to, false, OPEN.has(glyph));
     // Half of `SPLIT`: a Y as a V and a stem and a Y as an arm and a long line blur toward each other as they grow, and must stay apart.
     if (apart(lined, to) > MERGE || unlike(lined, to) > SPLIT / 2 || crossedApart(glyph, from, to) || cutApart(glyph, lined, to, (LINE * MERGE) / FAR)) continue;
-    add(groups[big], lined, groups[small].n);
+    add(groups[big], lined, groups[small].n, drawingsIn(groups[small]));
     delete groups[small];
     return mergeNear(groups, big, glyph);
   }
 }
 
 /**
- * The average of the way of building the letter most people drew (fewer lines on a tie). A short line is a dot.
+ * The average of the way of building the letter most people drew (fewer lines on a tie), among those `SHARED` drawings
+ * were made in, or else the most. A short line is a dot.
  * `glyph`: only for the `ARMED` ones, which show a way with the arm as long as there is one.
  */
 export function meanLetter(groups: Groups, glyph = ""): Line[] {
-  let pick: string | null = null;
   const armed = ARMED.has(glyph) ? Object.keys(groups).filter((key) => hasArm(meanOf(groups[key]))) : [];
-  for (const key of armed.length ? armed : Object.keys(groups)) {
-    if (!pick || groups[key].n > groups[pick].n || (groups[key].n === groups[pick].n && Number(key) < Number(pick))) pick = key;
-  }
+  const [pick] = (armed.length ? armed : Object.keys(groups)).sort(
+    (a, b) => drawingsIn(groups[b]) - drawingsIn(groups[a]) || groups[b].n - groups[a].n || Number(a) - Number(b),
+  );
   if (!pick) return [];
   const { n, sum } = groups[pick];
   return sum.map((line) => {

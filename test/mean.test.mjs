@@ -316,3 +316,33 @@ test("an æ shows an a with an arm, even when more people drew it round, and any
   addDrawing(only, round, undefined, "æ");
   assert.equal(meanLetter(only, "æ").length, 2, "round when nobody drew the arm");
 });
+
+test("a way only one or two people drew is not shown while another is shared, and is from its third drawing", () => {
+  const plain = [line(120, 110, 120, 258)];
+  const crossed = [line(120, 110, 120, 258), line(100, 180, 220, 180)];
+  const groups = {};
+  const draw = (lines) => {
+    fade(groups);
+    addDrawing(groups, lines);
+    return meanLetter(groups).length;
+  };
+  // Alone, a first drawing is the letter.
+  assert.equal(draw(plain), 1);
+  for (let i = 0; i < 3; i++) draw(plain);
+  // The shared way fades while others draw in ways of their own: the newest of them weighs more, and stays out.
+  const ways = [3, 4, 5, 6, 7].map((n) => Array.from({ length: n }, (_, i) => line(100, 110 + i * 20, 220, 110 + i * 20)));
+  for (const way of ways) assert.equal(draw(way), 1);
+  assert.ok(groups["7"].n > groups["1"].n);
+  assert.deepEqual([draw(crossed), draw(crossed), draw(crossed)], [1, 1, 2]);
+  assert.equal(groups["2"].few, undefined);
+});
+
+test("a sum stored before drawings were counted is a shared one", () => {
+  const groups = {};
+  for (let i = 0; i < 4; i++) addDrawing(groups, [line(120, 110, 120, 258)]);
+  fade(groups, 0.9);
+  assert.equal(groups["1"].few, undefined);
+  addDrawing(groups, [line(120, 110, 120, 258), line(100, 180, 220, 180)]);
+  assert.ok(groups["2"].n > groups["1"].n);
+  assert.equal(meanLetter(groups).length, 1);
+});
