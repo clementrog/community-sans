@@ -68,8 +68,28 @@ test("x-height: a þ's round part goes to both lines, whether it is a line of it
 
 test("x-height: a letter whose round part can't be told stays as it was", () => {
   const straight = [line([173, 96], [173, 258])];
-  for (const glyph of "bdhkijþ") assert.equal(toXHeight(glyph, straight), straight, glyph);
+  for (const glyph of "bdhkijþð") assert.equal(toXHeight(glyph, straight), straight, glyph);
   assert.deepEqual(toXHeight("g", []), []);
   const wobble = [line([173, 96], [176, 150], [170, 162], [173, 258], [173, 246])];
   assert.equal(toXHeight("h", wobble), wobble);
+});
+
+test("x-height: accented letters restore their base to x-height or cap-height with clear accents", () => {
+  // Lowercase é with shrunk base (165..258) and acute accent above (96..128)
+  const e = [arc(173, 211.5, 40, 46.5, -20, 310), line([160, 128], [186, 96])];
+  const [eBody, eAcc] = toXHeight("é", e);
+  assert.deepEqual(ends([eBody]), [146, 258]);
+  assert.ok(ends([eAcc])[1] <= 131, `accent bottom ${ends([eAcc])[1]} should stay clear of x-height`);
+
+  // Multi-stroke uppercase É with shrunk base (132..258) and acute accent (78..108)
+  const E = [line([135, 134], [135, 258]), line([135, 132], [205, 132]), line([135, 192], [190, 192]), line([135, 258], [210, 258]), line([168, 108], [192, 78])];
+  const ESet = toXHeight("É", E);
+  assert.deepEqual(ends(ESet.slice(0, 4)), [108, 258]);
+  assert.ok(ends([ESet[4]])[1] <= 93 && ends([ESet[4]])[0] >= 71, `É accent ${ends([ESet[4]])}`);
+
+  // ç and Ç bring their c/C down to the baseline with the cedilla underneath
+  const c = [arc(173, 192, 40, 46, -40, -320), line([173, 242], [180, 275], [168, 300])];
+  const [cBody, cTail] = toXHeight("ç", c);
+  assert.deepEqual(ends([cBody]), [146, 258]);
+  assert.ok(ends([cTail])[0] >= 258 && ends([cTail])[1] <= 309);
 });

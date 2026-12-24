@@ -389,7 +389,10 @@ export function meanLetter(groups: Groups, glyph = ""): Line[] {
   const { n, sum } = groups[pick];
   return sum.map((line) => {
     const mean = line.map(([x, y]) => [x / n, y / n]);
-    if (length(mean) < DOT) {
+    const xs = mean.map(([x]) => x);
+    const ys = mean.map(([, y]) => y);
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    if (length(mean) < DOT || (length(mean) < DOT * 2 && span < DOT / 2)) {
       const [x, y] = mean.reduce(([a, b], p) => [a + p[0] / mean.length, b + p[1] / mean.length], [0, 0]);
       return [[x, y]];
     }
