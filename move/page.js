@@ -2,6 +2,7 @@
 // A move's code never runs here. It runs in cage.html, and only its lines come back.
 // Its sentences are in English here, and words.js, which comes first, says them in the visitor's language.
 
+import { mp4 } from "./mp4.js";
 import { still } from "./still.js";
 
 // Without words.js, the page works all the same, in English.
@@ -413,36 +414,24 @@ let filmed = null; // the film of `mine`, once made on a phone
 const share = () => navigator.share({ files: [filmed] }).catch(() => {});
 $("film").onclick = () => (filmed ? share() : record());
 
-/** The loop as a film, drawn once in real time: at least 5 seconds, so a short loop comes round again. */
+/** The loop as a film of at least 5 seconds, so a short loop comes round again. */
 async function record() {
   const { film, title } = mine;
   const button = $("film");
   const canvas = Object.assign(document.createElement("canvas"), { width: STAGE, height: STAGE });
-  const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => window.MediaRecorder?.isTypeSupported(t));
-  if (!type || !canvas.captureStream) return answer(button, "Can't film here", "Download the film");
-  const length = film.seconds * Math.ceil(5 / film.seconds);
-  draw(canvas, film.frames[0], "#0a0a0a", "#fff", true);
-  const recorder = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: 12_000_000 });
-  const parts = [];
-  recorder.ondataavailable = ({ data }) => parts.push(data);
-  const done = new Promise((resolve) => (recorder.onstop = resolve));
+  const frames = Array(Math.ceil(5 / film.seconds)).fill(film.frames).flat();
+  const shoot = (i) => {
+    draw(canvas, frames[i], "#0a0a0a", "#fff", true);
+    put(button, "Filming, {seconds}", { seconds: Math.ceil((frames.length - i) / 60) });
+  };
   button.disabled = filming = true;
-  recorder.start();
-  const from = performance.now();
-  await new Promise((resolve) => {
-    (function shoot() {
-      const seconds = (performance.now() - from) / 1000;
-      if (seconds >= length) return resolve();
-      draw(canvas, film.frames[Math.floor(((seconds / film.seconds) % 1) * film.frames.length)], "#0a0a0a", "#fff", true);
-      put(button, "Filming, {seconds}", { seconds: Math.ceil(length - seconds) });
-      requestAnimationFrame(shoot);
-    })();
-  });
-  recorder.stop();
-  await done;
+  const made = await mp4(canvas, frames.length, shoot)
+    .catch((error) => (console.warn("filming live", error), live(canvas, frames.length, shoot)))
+    .catch((error) => console.error("the film", error));
   button.disabled = filming = false;
+  if (!made) return answer(button, "Can't film here", "Download the film");
   put(button, "Download the film");
-  const file = new File(parts, `${slug(title)}.${type.includes("mp4") ? "mp4" : "webm"}`, { type: type.split(";")[0] });
+  const file = new File([made], `${slug(title)}.${made.type.includes("mp4") ? "mp4" : "webm"}`, { type: made.type });
   // A phone saves a film through its share sheet, a computer in its downloads.
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
     if (mine.film !== film) return; // another loop was made meanwhile
@@ -453,6 +442,37 @@ async function record() {
   const url = URL.createObjectURL(file);
   Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+/** For a browser that can't make an MP4 by itself: the canvas recorded in real time. Out of sight it stands still, so that take is thrown away, and another one starts once the page is back. */
+async function live(canvas, count, shoot) {
+  const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => window.MediaRecorder?.isTypeSupported(t));
+  if (!type || !canvas.captureStream) return null;
+  let cut;
+  const hide = () => (cut ||= document.hidden);
+  document.addEventListener("visibilitychange", hide);
+  let parts;
+  do {
+    cut = document.hidden;
+    parts = [];
+    shoot(0);
+    const recorder = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: 12_000_000 });
+    recorder.ondataavailable = ({ data }) => parts.push(data);
+    const done = new Promise((resolve) => (recorder.onstop = resolve));
+    recorder.start();
+    const from = performance.now();
+    await new Promise((resolve) => {
+      requestAnimationFrame(function next() {
+        const i = Math.floor(((performance.now() - from) / 1000) * 60);
+        if (cut || i >= count) return resolve();
+        shoot(i);
+        requestAnimationFrame(next);
+      });
+    });
+    recorder.stop();
+    await done;
+  } while (cut);
+  document.removeEventListener("visibilitychange", hide);
+  return new Blob(parts, { type: type.split(";")[0] });
 }
 const slug = (title) => title.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "my-move";
 
