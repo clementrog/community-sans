@@ -58,6 +58,21 @@ test("stems: a stem ends on the bar or bowl that crosses it, and never pokes thr
   assert.ok(d.at(-1)[1] > 250 && d.at(-1)[1] < 256, `and ends at ${d.at(-1)[1]}`);
 });
 
+test("stems: a Þ keeps its stem over the bowl, even when the bowl crosses it", () => {
+  const bowl = line([128, 140], [190, 150], [190, 210], [128, 222]);
+  const [stem] = joinStems("Þ", [line([134, 114], [136, 250]), bowl]);
+  assert.deepEqual(ys(stem), [108, 258]);
+});
+
+test("stems: an Æ's right leg goes down to its bottom bar, whichever way the A was drawn", () => {
+  const a = line([100, 258], [150, 108], [160, 222]);
+  const bars = [line([152, 108], [220, 108]), line([120, 200], [210, 180]), line([168, 254], [224, 250])];
+  const [body, , , bottom] = joinStems("Æ", [a, ...bars]);
+  assert.deepEqual([body[0][1], Math.round(body.at(-1)[1])], [258, 254]);
+  assert.ok(Math.abs(bottom[0][0] - body.at(-1)[0]) < 1, `the bar starts at ${bottom[0][0]}`);
+  assert.deepEqual([...joinStems("Æ", [[...a].reverse(), ...bars])[0]].reverse(), body);
+});
+
 test("stems: E's shortened upright meets its top bar without lifting the bottom", () => {
   const body = line([132, 117], [132, 258], [220, 256]);
   const mid = line([140, 190], [185, 190]);

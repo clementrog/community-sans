@@ -124,7 +124,17 @@ function endOf(stem: Line, others: Line[], edge: number): number {
   return edge === CAP ? Math.min(...met) : Math.max(...met);
 }
 
+/** The right leg of an Æ's A, down to the bottom bar when it stops over it: the left one has its own foot. */
+function standLeg(leg: Line, bars: Line[]): Line {
+  const { top, bottom, h } = box(leg);
+  const foot = leg.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const under = bars.find((bar) => box(bar).top > Math.max(bottom, BASELINE - SHORT_OF) && Math.abs(box(bar).left - foot[0]) <= GAP);
+  return under && h >= CAP_H * TALL ? stretchY(leg, top, barAt(under, foot[0])) : leg;
+}
+
 const STEM_CAPS = new Set("HBDKPTÞ");
+/** The ones whose bar or bowl starts at the top of the stem. A Þ's bowl may cross its stem lower: the stem goes on over it. */
+const CROSSED = new Set("BDPT");
 
 /** Multi-stroke capitals and ligatures with full-height stems and joined bars/bowls. Other glyphs stay as they were. */
 export function joinStems(glyph: string, lines: Line[]): Line[] {
@@ -175,7 +185,7 @@ export function joinStems(glyph: string, lines: Line[]): Line[] {
       if (!stemIdxs.includes(i)) return l;
       const { top, bottom } = box(l);
       if (top > CAP + SHORT_OF || bottom < BASELINE - SHORT_OF) return l;
-      const others = lines.filter((_, k) => k !== i);
+      const others = CROSSED.has(glyph) ? lines.filter((_, k) => k !== i) : [];
       return stretchY(l, endOf(l, others, CAP), endOf(l, others, BASELINE));
     });
     if ("BDPÞ".includes(glyph) && stemIdxs.length === 1) {
@@ -199,13 +209,15 @@ export function joinStems(glyph: string, lines: Line[]): Line[] {
     });
     // Spine of the E: a separate vertical stem if drawn as one, or the right leg of a one-line A in Æ.
     let spine = out.find(isStem);
-    if (!spine && glyph === "Æ") {
-      const body = out.find((l) => box(l).h >= CAP_H * TALL);
-      if (body) {
-        const apex = body.reduce((best, p, i) => (p[1] < body[best][1] ? i : best), 0);
-        const legs = [body.slice(0, apex + 1), body.slice(apex)].filter((s) => s.length >= 2);
-        if (legs.length) spine = legs.reduce((a, b) => (box(b).right > box(a).right ? b : a));
-      }
+    const at = spine || glyph === "Œ" ? -1 : out.findIndex((l) => box(l).h >= CAP_H * TALL);
+    if (at >= 0) {
+      const body = out[at];
+      const apex = body.reduce((best, p, i) => (p[1] < body[best][1] ? i : best), 0);
+      const legs = [body.slice(0, apex + 1), body.slice(apex)];
+      const right = box(legs[1]).right > box(legs[0]).right ? 1 : 0;
+      const leg = standLeg(legs[right], out.filter((l) => l !== body && isBar(l)));
+      if (leg.length >= 2) spine = leg;
+      out[at] = right ? [...legs[0], ...leg.slice(1)] : [...leg, ...legs[1].slice(1)];
     }
     if (!spine) return out;
     const spineX = (box(spine).left + box(spine).right) / 2;

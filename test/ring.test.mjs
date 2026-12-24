@@ -55,3 +55,15 @@ test("ring: small rings (% and å) and mixed ring/open glyphs (œ) close rings w
   assert.ok(gap(oClosed) < 0.001);
   assert.deepEqual(eUntouched, openE);
 });
+
+test("ring: the ring of an Å closes, and the feet of its A stay apart", () => {
+  const ring = Array.from({ length: 41 }, (_, i) => {
+    const a = ((-70 + (320 * i) / 40) * Math.PI) / 180;
+    return [173 + 13 * Math.cos(a), 90 + 13 * Math.sin(a)];
+  });
+  const leg = (x, down) => Array.from({ length: 30 }, (_, i) => [173 + (x * (down ? i : 29 - i)) / 29, 126 + (132 * (down ? i : 29 - i)) / 29]);
+  const narrow = [...leg(-30, false), ...leg(30, true)];
+  const [a, closed] = closeRings("Å", [narrow, ring]);
+  assert.equal(a, narrow);
+  assert.ok(gap(closed) < 0.001);
+});
