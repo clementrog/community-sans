@@ -68,8 +68,39 @@ test("x-height: a þ's round part goes to both lines, whether it is a line of it
 
 test("x-height: a letter whose round part can't be told stays as it was", () => {
   const straight = [line([173, 96], [173, 258])];
-  for (const glyph of "bdhkijþ") assert.equal(toXHeight(glyph, straight), straight, glyph);
+  for (const glyph of "bdhkijþð") assert.equal(toXHeight(glyph, straight), straight, glyph);
   assert.deepEqual(toXHeight("g", []), []);
   const wobble = [line([173, 96], [176, 150], [170, 162], [173, 258], [173, 246])];
   assert.equal(toXHeight("h", wobble), wobble);
+});
+
+test("x-height: a ç's and a Ç's c stands on the baseline, with the cedilla under it", () => {
+  const c = [arc(173, 192, 40, 46, -40, -320), line([173, 242], [180, 275], [168, 300])];
+  const [cBody, cTail] = toXHeight("ç", c);
+  assert.deepEqual(ends([cBody]), [146, 258]);
+  assert.ok(ends([cTail])[0] >= 258 && ends([cTail])[1] <= 309);
+  const C = [arc(173, 171.5, 60, 63.5, -40, -320), line([173, 244], [180, 275], [168, 300])];
+  const [CBody, CTail] = toXHeight("Ç", C);
+  assert.deepEqual(ends([CBody]), [108, 258]);
+  assert.ok(ends([CTail])[0] >= 258 && ends([CTail])[1] <= 309);
+  const whole = [line([173, 146], [140, 200], [173, 243], [168, 300])];
+  assert.equal(toXHeight("ç", whole), whole, "in one line, the cedilla can't be told from the c");
+});
+
+test("x-height: an ð's bowl is as tall as an o", () => {
+  const drawn = [line([150, 96], [213, 200]).concat(arc(173, 214, 40, 44, -20, 270)), line([155, 126], [195, 96])];
+  const [body] = toXHeight("ð", drawn);
+  assert.deepEqual(ends([body]), [96, 258]);
+  assert.ok(Math.abs(body.at(-1)[1] - 146) < 3, `bowl top at ${body.at(-1)[1]}`);
+});
+
+test("x-height: a flat ~ is no wider than its cap, around the line of a hyphen, and a small one stays as it was", () => {
+  const wave = (width, tall) => [Array.from({ length: 41 }, (_, i) => [173 - width / 2 + (width * i) / 40, 206 - (tall / 2) * Math.sin((i / 40) * 2 * Math.PI)])];
+  const [flat] = toXHeight("~", wave(180, 32));
+  const xs = flat.map(([x]) => x);
+  assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 104) < 0.01);
+  const [top, bottom] = ends([flat]);
+  assert.ok(Math.abs((top + bottom) / 2 - 206) <= 1);
+  const small = wave(90, 32);
+  assert.equal(toXHeight("~", small), small);
 });

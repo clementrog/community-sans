@@ -10,6 +10,7 @@ import { fit } from "../src/shape.ts";
 import { closeRings } from "../src/ring.ts";
 import { standFoot } from "../src/foot.ts";
 import { joinBowl } from "../src/bowl.ts";
+import { joinStems } from "../src/stems.ts";
 import { toXHeight } from "../src/xheight.ts";
 import { toCurve } from "../src/paths.ts";
 import { GLYPHS, validateStrokes } from "../src/drawing.ts";
@@ -38,7 +39,7 @@ function average(glyph, drawings) {
     fade(groups);
     addDrawing(groups, fit(glyph, strokes.map((s) => s.map(([x, y]) => [x, y]))), undefined, glyph);
   }
-  return joinBowl(glyph, standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups, glyph))))));
+  return joinStems(glyph, joinBowl(glyph, standFoot(glyph, closeRings(glyph, toXHeight(glyph, fit(glyph, meanLetter(groups, glyph)))))));
 }
 
 const tile = (lines) =>

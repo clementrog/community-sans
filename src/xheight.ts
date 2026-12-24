@@ -18,6 +18,7 @@ type Line = Point[];
 
 const CENTRE = 173;
 const X_LINE = 146;
+const CAP = 108;
 const BASELINE = 258;
 const ASCENDER = 96;
 const DOT = 104;
@@ -34,6 +35,9 @@ const FIT_TAIL = 304;
 const TAIL = 316;
 /** Past the seam, the width goes back to the hand's own over this many units. */
 const BLEND = 24;
+/** The line a hyphen sits on, and the widest a ~ gets, a little more than a +. */
+const DASH_LINE = 206;
+const TILDE = 104;
 
 const length = (line: Line) => line.reduce((d, p, i) => (i ? d + Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
 
@@ -61,11 +65,59 @@ function peaks(heights: number[]): number[] {
  */
 type Side = { from: number; way: 1 | -1; start: number; part: number; end: number; round: boolean };
 function sideOf(glyph: string): Side | null {
-  if ("bdhk".includes(glyph)) return { from: BASELINE, way: -1, start: BASELINE, part: X_LINE, end: ASCENDER, round: true };
+  if ("bdhkð".includes(glyph)) return { from: BASELINE, way: -1, start: BASELINE, part: X_LINE, end: ASCENDER, round: true };
   if ("gpqy".includes(glyph)) return { from: X_LINE, way: 1, start: X_LINE, part: BASELINE, end: TAIL, round: true };
   if (glyph === "i") return { from: BASELINE, way: -1, start: BASELINE, part: X_LINE, end: DOT, round: false };
   if (glyph === "j") return { from: FIT_TAIL, way: -1, start: TAIL, part: X_LINE, end: DOT, round: false };
   return null;
+}
+
+/**
+ * A ç or Ç whose c/C was shrunk above the baseline to make room for the cedilla:
+ * brings the c/C down to the baseline and keeps the cedilla attached underneath it.
+ */
+function setCedilla(glyph: string, lines: Line[]): Line[] {
+  if (lines.length < 2 || lines.some((l) => !l.length)) return lines;
+  const start = glyph === "Ç" ? CAP : X_LINE;
+  const ys = lines.flat().map(([, y]) => y);
+  const [top, foot] = [Math.min(...ys), Math.max(...ys)];
+  const midY = (top + foot) / 2;
+  const bodyIdx = lines.map((l, i) => (Math.min(...l.map(([, y]) => y)) < midY ? i : -1)).filter((i) => i >= 0);
+  if (!bodyIdx.length || bodyIdx.length === lines.length) return lines;
+  const bodySet = new Set(bodyIdx);
+  const bodyYs = bodyIdx.flatMap((i) => lines[i].map(([, y]) => y));
+  const [bodyTop, bodyBottom] = [Math.min(...bodyYs), Math.max(...bodyYs)];
+  if (bodyBottom >= BASELINE - 1 || bodyBottom - bodyTop < 20) return lines;
+
+  const taller = (BASELINE - start) / (bodyBottom - bodyTop);
+  if (!(taller > 1 && taller <= MOST)) return lines;
+  const wider = taller ** WIDEN;
+  const bodyXs = bodyIdx.flatMap((i) => lines[i].map(([x]) => x));
+  const mid = (Math.min(...bodyXs) + Math.max(...bodyXs)) / 2;
+
+  const tailYs = lines.flatMap((l, i) => (bodySet.has(i) ? [] : l.map(([, y]) => y)));
+  const [tailTop, tailBottom] = [Math.min(...tailYs), Math.max(...tailYs)];
+  const tailTargetTop = BASELINE + Math.max(0, tailTop - bodyBottom);
+  const tailRoom = Math.max(20, FIT_TAIL + 4 - tailTargetTop);
+  const tailH = Math.max(1, tailBottom - tailTop);
+  const tailScale = tailTargetTop + tailH > FIT_TAIL + 4 ? tailRoom / tailH : 1;
+
+  const set = lines.map((line, i) => {
+    if (bodySet.has(i)) {
+      return line.map(([x, y]) => [mid + (x - mid) * wider, start + (y - bodyTop) * taller]);
+    }
+    return line.map(([x, y]) => [mid + (x - mid) * wider, tailTargetTop + (y - tailTop) * tailScale]);
+  });
+  return centred(set);
+}
+
+/** A ~ is set on the lines by its height alone, so a flat one came out wider than a W: it is brought down to `TILDE`. */
+function setTilde(lines: Line[]): Line[] {
+  const [xs, ys] = [lines.flat().map(([x]) => x), lines.flat().map(([, y]) => y)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  if (!(right - left > TILDE)) return lines;
+  const scale = TILDE / (right - left);
+  return lines.map((line) => line.map(([x, y]) => [CENTRE + (x - (left + right) / 2) * scale, DASH_LINE + (y - (top + bottom) / 2) * scale]));
 }
 
 /**
@@ -110,6 +162,8 @@ function centred(lines: Line[]): Line[] {
 /** The letter with its round part as tall as an o. Any other glyph, or one whose round part can't be told, as it was. */
 export function toXHeight(glyph: string, lines: Line[]): Line[] {
   if (glyph === "þ") return setThorn(lines);
+  if (glyph === "ç" || glyph === "Ç") return setCedilla(glyph, lines);
+  if (glyph === "~") return setTilde(lines);
   const side = sideOf(glyph);
   const points = lines.flat();
   if (!side || !points.length) return lines;
