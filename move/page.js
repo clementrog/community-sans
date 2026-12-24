@@ -24,7 +24,7 @@ if (["clementrog.github.io", "clementrog.com"].includes(location.hostname)) loca
 
 // ---- the cage ----
 
-const machine = Promise.all(["letters.json", "kit.js", "frames.js"].map((file) => text(file))).then(([letters, kit, frames]) => `const LETTERS = ${letters};\n${kit}\n${frames}`);
+const machine = Promise.all(["letters.json", "kit.js", "frames.js", "pack.js"].map((file) => text(file))).then(([letters, ...scripts]) => `const LETTERS = ${letters};\n${scripts.join("\n")}`);
 const waiting = new Map();
 const cage = document.createElement("iframe");
 cage.setAttribute("sandbox", "allow-scripts");
@@ -53,32 +53,52 @@ async function make(code) {
     cage.contentWindow.postMessage({ id, machine: script, code }, "*");
   });
   if (answer.error || !answer.film) throw new Error(String(answer.error ?? "Nothing came back."));
-  const { title, by, seconds, frames } = answer.film;
-  // The limits of frames.js, once more: that file runs beside the stranger's code, this one doesn't.
+  const { title, by, seconds, starts, numbers } = answer.film;
+  if (!(seconds >= 1 && seconds <= 10) || !(starts instanceof Uint32Array) || !(numbers instanceof Float32Array) || !fine(starts, numbers)) throw new Error("Nothing to play.");
+  return { title: String(title).slice(0, 80), by: String(by).slice(0, 40), seconds, starts, numbers };
+}
+
+/** If every frame of a packed film (pack.js) is whole, and within the limits of frames.js: that file runs beside the stranger's code, this one doesn't. */
+function fine(starts, numbers) {
+  if (!starts.length || starts.length > 600) return false;
   let total = 0;
-  const all = (list, fine) => Array.from(list).every(fine); // Array.from, as every() skips the holes of a list
-  const pair = (line) => Array.isArray(line) && line.length >= 4 && line.length % 2 === 0 && all(line, (n) => Number.isFinite(n) && Math.abs(n) <= 100_000) && line[0] <= 2160;
-  const light = (lines) => {
-    if (!Array.isArray(lines) || lines.length > 600) return false;
-    const size = lines.reduce((sum, line) => sum + (line?.length ?? 0), 0);
-    return size <= 2 * (12_000 + 600) && (total += size) <= 2 * 3_000_000 && all(lines, pair);
-  };
-  if (!(seconds >= 1 && seconds <= 10) || !Array.isArray(frames) || !frames.length || frames.length > 600 || !all(frames, light)) throw new Error("Nothing to play.");
-  return { title: String(title).slice(0, 80), by: String(by).slice(0, 40), seconds, frames };
+  for (let i = 0; i < starts.length; i++) {
+    if (i && starts[i] === starts[i - 1]) continue;
+    let at = starts[i];
+    const count = numbers[at++];
+    if (!(count >= 0 && count <= 600)) return false; // nor when there is nothing there
+    let size = 0;
+    for (let line = 0; line < count; line++) {
+      const long = numbers[at++];
+      if (!(long >= 4 && long % 2 === 0 && (size += long) <= 2 * (12_000 + 600) && at + long <= numbers.length && numbers[at] <= 2160)) return false;
+      for (const end = at + long; at < end; at++) if (!(Math.abs(numbers[at]) <= 100_000)) return false;
+    }
+    if ((total += size) > 2 * 3_000_000) return false;
+  }
+  return true;
+}
+
+/** One frame of a film as lists again, each line [width, ink, x, y, …]. */
+function linesOf({ starts, numbers }, i) {
+  let at = starts[i];
+  return Array.from({ length: numbers[at++] }, () => {
+    const long = numbers[at++];
+    return Array.from(numbers.subarray(at, (at += long)));
+  });
 }
 
 // ---- drawing ----
 
-/** One line through the middles of its points, as the site draws the letters. */
-function trace(pen, line) {
-  pen.lineWidth = line[0];
-  pen.globalAlpha = line[1];
+/** One line of a film, which begins at `at` and stops before `end`, through the middles of its points, as the site draws the letters. */
+function trace(pen, numbers, at, end) {
+  pen.lineWidth = numbers[at];
+  pen.globalAlpha = numbers[at + 1];
+  const [first, last] = [at + 2, end - 2];
   pen.beginPath();
-  pen.moveTo(line[2], line[3]);
-  const last = line.length - 2;
-  if (last === 2) pen.lineTo(line[2] + 0.01, line[3]);
-  for (let i = 4; i < last; i += 2) pen.quadraticCurveTo(line[i], line[i + 1], (line[i] + line[i + 2]) / 2, (line[i + 1] + line[i + 3]) / 2);
-  if (last > 2) pen.lineTo(line[last], line[last + 1]);
+  pen.moveTo(numbers[first], numbers[first + 1]);
+  if (last === first) pen.lineTo(numbers[first] + 0.01, numbers[first + 1]);
+  for (let i = first + 2; i < last; i += 2) pen.quadraticCurveTo(numbers[i], numbers[i + 1], (numbers[i] + numbers[i + 2]) / 2, (numbers[i + 1] + numbers[i + 3]) / 2);
+  if (last > first) pen.lineTo(numbers[last], numbers[last + 1]);
   pen.stroke();
 }
 
@@ -90,7 +110,7 @@ function sign(pen) {
   pen.fillText(PAGE.replace("https://", ""), STAGE - 40, STAGE - 40);
 }
 
-function draw(canvas, lines, ink, paper, signed) {
+function draw(canvas, { starts, numbers }, i, ink, paper, signed) {
   const pen = canvas.getContext("2d");
   const k = canvas.width / STAGE;
   pen.setTransform(k, 0, 0, k, 0, 0);
@@ -100,13 +120,18 @@ function draw(canvas, lines, ink, paper, signed) {
   if (signed) sign(pen);
   pen.strokeStyle = ink;
   pen.lineCap = pen.lineJoin = "round";
-  for (const line of lines) if (line[0] > 0 && line[1] > 0) trace(pen, line);
+  let at = starts[i];
+  for (let left = numbers[at++]; left > 0; left--) {
+    const end = at + 1 + numbers[at++];
+    if (numbers[at] > 0 && numbers[at + 1] > 0) trace(pen, numbers, at, end);
+    at = end;
+  }
 }
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const phone = matchMedia("(max-width: 860px)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
-const playing = new Map(); // canvas → { film, from }
+const playing = new Map(); // canvas → { film, from, drawn }
 const inSight = new Set();
 const sight = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => inSight[isIntersecting ? "add" : "delete"](target)));
 
@@ -115,12 +140,33 @@ const line = () => (dark.matches ? "#0a0a0a" : "#fafafa");
 
 function play(canvas, film, from = performance.now()) {
   playing.delete(canvas); // so that the last one to start is the last in the list
-  playing.set(canvas, { film, from });
+  playing.set(canvas, { film, from, drawn: "" });
   canvas.dataset.on = "";
   // Out of sight, it waits on a frame from its middle.
-  draw(canvas, film.frames[film.frames.length >> 1], line());
+  paint(canvas, film.starts.length >> 1);
   sight.observe(canvas);
+  if (canvas !== $("stage")) sizes.observe(canvas);
 }
+
+/** Draws a frame of what plays on a canvas, unless it is already there: a loop may rest, and a screen may be faster than the film. */
+function paint(canvas, i) {
+  const one = playing.get(canvas);
+  const frame = `${one.film.starts[i]} ${line()} ${canvas.width}`;
+  if (frame === one.drawn) return;
+  one.drawn = frame;
+  one.i = i;
+  draw(canvas, one.film, i, line());
+}
+
+/** On the wall, a loop is drawn as large as it is shown, no larger. For two pixels a point at least, so that it stays sharp when the window moves to a finer screen. */
+const sizes = new ResizeObserver((entries) => {
+  for (const { target: canvas, contentRect: { width, height } } of entries) {
+    const size = Math.min(480, Math.ceil(Math.min(width, height) * Math.max(2, devicePixelRatio)));
+    if (!size || canvas.width === size) continue;
+    canvas.width = canvas.height = size; // which clears it
+    if (playing.has(canvas)) paint(canvas, playing.get(canvas).i);
+  }
+});
 
 let before = 0;
 let slow = 0;
@@ -139,7 +185,7 @@ requestAnimationFrame(function tick(time) {
     if (!canvas.isConnected) playing.delete(canvas);
     else if (inSight.has(canvas) && (!up || canvas === $("stage"))) {
       const k = calm.matches && canvas !== $("stage") ? 0 : (((time - from) / 1000 / film.seconds) % 1 + 1) % 1;
-      draw(canvas, film.frames[Math.floor(k * film.frames.length)], line());
+      paint(canvas, Math.floor(k * film.starts.length));
     }
   }
 });
@@ -370,7 +416,7 @@ $("save").onclick = async () => {
   const made = mine;
   $("save").disabled = $("name").disabled = true;
   const { title, by } = made;
-  const saved = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: made.code, by, title, still: still(made.film) }), signal: AbortSignal.timeout(15_000) })
+  const saved = await fetch("/api/font/loops", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: made.code, by, title, still: still({ frames: Array.from(made.film.starts, (_, i) => linesOf(made.film, i)) }) }), signal: AbortSignal.timeout(15_000) })
     .then((res) => res.json())
     .catch(() => null);
   $("save").disabled = $("name").disabled = false;
@@ -419,14 +465,15 @@ async function record() {
   const { film, title } = mine;
   const button = $("film");
   const canvas = Object.assign(document.createElement("canvas"), { width: STAGE, height: STAGE });
-  const frames = Array(Math.ceil(5 / film.seconds)).fill(film.frames).flat();
+  const once = film.starts.length;
+  const count = once * Math.ceil(5 / film.seconds);
   const shoot = (i) => {
-    draw(canvas, frames[i], "#0a0a0a", "#fff", true);
-    put(button, "Filming, {seconds}", { seconds: Math.ceil((frames.length - i) / 60) });
+    draw(canvas, film, i % once, "#0a0a0a", "#fff", true);
+    put(button, "Filming, {seconds}", { seconds: Math.ceil((count - i) / 60) });
   };
   button.disabled = filming = true;
-  const made = await mp4(canvas, frames.length, shoot)
-    .catch((error) => (console.warn("filming live", error), live(canvas, frames.length, shoot)))
+  const made = await mp4(canvas, count, shoot)
+    .catch((error) => (console.warn("filming live", error), live(canvas, count, shoot)))
     .catch((error) => console.error("the film", error));
   button.disabled = filming = false;
   if (!made) return answer(button, "Can't film here", "Download the film");

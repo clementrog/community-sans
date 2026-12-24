@@ -43,3 +43,18 @@ test("a move hands nothing of itself to Node, and nothing of it runs later", () 
 test("a move that never ends is stopped", () => {
   assert.throws(() => film("export default () => { for (;;); };", 300), /timed out|did not finish/);
 });
+
+test("a film packed for the page holds the same lines, and only once a frame that rests", () => {
+  const pack = new Function(`${readFileSync(new URL("../pack.js", folder), "utf8")}\nreturn pack;`)();
+  const lines = ({ starts, numbers }, i) => {
+    let at = starts[i];
+    return Array.from({ length: numbers[at++] }, () => Array.from(numbers.subarray(at + 1, (at += 1 + numbers[at]))));
+  };
+  const made = film(read("your-turn.js")); // it rests, then turns
+  const packed = pack(made);
+  assert.equal(packed.starts.length, made.frames.length);
+  made.frames.forEach((frame, i) => assert.deepEqual(lines(packed, i), frame.map((line) => Array.from(Float32Array.from(line)))));
+  assert.ok(new Set(packed.starts).size < made.frames.length / 2);
+  assert.deepEqual([packed.title, packed.seconds], [made.title, made.seconds]);
+  assert.deepEqual(lines(pack({ frames: [[], [[20, 1, 5, 5]]] }), 0), []);
+});

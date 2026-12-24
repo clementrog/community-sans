@@ -8,6 +8,8 @@
   const LIMIT = 6000;
   // Opened any other way than in the page's locked frame, it runs nothing: it would have the site's own address.
   if (self.origin !== "null" || parent === self) throw new Error("This file only works inside the page.");
+  /** What a packed film (pack.js) is made of, handed over instead of copied. */
+  const rows = (film) => Object.values(film ?? {}).filter(ArrayBuffer.isView).map(({ buffer }) => buffer);
   const page = location.origin; // where this file comes from, which a locked frame still knows
   addEventListener("message", ({ data, source, origin }) => {
     if (source !== parent || origin !== page) return;
@@ -16,11 +18,18 @@
       clearTimeout(timer);
       worker.terminate();
       URL.revokeObjectURL(url);
-      parent.postMessage({ id, film, error }, page);
+      try {
+        parent.postMessage({ id, film, error }, page, rows(film));
+      } catch {
+        parent.postMessage({ id, error: "Nothing to play." }, page);
+      }
     };
     const script = `${machine}
       onmessage = ({ data }) => {
-        try { postMessage({ film: film(data) }); }
+        try {
+          const made = typeof pack === "function" ? pack(film(data)) : film(data);
+          postMessage({ film: made }, (${rows})(made));
+        }
         catch (error) { postMessage({ error: String(error?.message ?? error).slice(0, 300) }); }
       };`;
     const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
