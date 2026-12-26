@@ -16,7 +16,7 @@ const { WORDS, LANGS } = open(["en"]);
 function sentences() {
   const html = read("index.html").replace(/<!--[\s\S]*?-->/g, "").replace(/<(svg|script)[\s\S]*?<\/\1>/g, "");
   const shown = [...html.matchAll(/>([^<]+)</g), ...html.matchAll(/ (?:aria-label|placeholder)="([^"]+)"/g)].map(([, words]) => words.trim());
-  const said = [...read("page.js").matchAll(/\b(?:say|put|answer)\((.*)/g)].flatMap(([, rest]) => [...rest.matchAll(/"([^"]*[a-z]{3}[^"]*)"/gi)].map(([, words]) => words));
+  const said = [...read("page.js").matchAll(/\b(?:say|put)\((.*)/g)].flatMap(([, rest]) => [...rest.matchAll(/"([^"]*[a-z]{3}[^"]*)"/gi)].map(([, words]) => words));
   return [...shown, ...said].filter((words) => /[a-z]{2}/i.test(words));
 }
 
@@ -57,6 +57,6 @@ test("the menu's choice first, then the browser's languages in their order, then
 test("what has no line stays as it is, and a stranger's words are never read as a line", () => {
   const { say } = open(["fr"]);
   assert.equal(say("toString"), "toString");
-  assert.equal(say(" Copy "), " Copier ");
+  assert.equal(say(" Make another "), " En faire une autre ");
   assert.equal(say("“{title}”", { title: "{title} $& Menu" }), "«\u00a0{title} $& Menu\u00a0»");
 });

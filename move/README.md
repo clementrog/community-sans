@@ -8,7 +8,7 @@ You don't need to code. Type an idea on the page, ask Claude or ChatGPT, paste t
 
 Save it on the page. The best ones join the wall, with the name you typed.
 
-Post it on X too, and tag [@clementrog](https://x.com/clementrog) and [@community_sans](https://x.com/community_sans). The page writes the post for you.
+Post it on X too, and tag [@clementrog](https://x.com/clementrog) and [@community_sans](https://x.com/community_sans). The page films your loop and writes the post for you.
 
 You can also open a pull request with one file in [`moves/`](moves), named after your loop.
 

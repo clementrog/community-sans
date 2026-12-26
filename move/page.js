@@ -298,12 +298,6 @@ heads.forEach((head, i) => (head.onclick = () => (i === 2 ? showMine() : step(i 
 /** Step 3 is only ever about the loop that just played: another answer closes it. */
 const closeSaving = () => (heads[2].disabled = true);
 
-/** Says how it went on the button itself, for a moment. */
-function answer(button, words, label) {
-  put(button, words);
-  clearTimeout(button.wait);
-  button.wait = setTimeout(put, 1800, button, label);
-}
 /** For a page without https, where the clipboard is closed. */
 function copyByHand(words) {
   const box = Object.assign(document.createElement("textarea"), { value: words });
@@ -384,8 +378,6 @@ $("play").onclick = async () => {
     $("play").disabled = $("code").readOnly = false;
   }
   mine.by ||= $("name").value.trim(); // typed for the loop before
-  filmed = null;
-  if (!filming) put($("film"), "Download the film");
   $("name").value = mine.by;
   $("unsaved").hidden = false;
   $("saved").hidden = true;
@@ -423,12 +415,10 @@ $("save").onclick = async () => {
   if (mine !== made) return;
   if (!saved?.id) return put($("refused"), saved?.error ?? "Not saved. Try again.");
   made.rest = `/${saved.id}`;
-  const link = location.origin + home + made.rest;
-  $("address").value = link.replace(/^https?:\/\//, "");
-  $("link").onclick = async () => answer($("link"), (await copy(link)) ? "Copied" : "Can't copy", "Copy");
-  posting(link);
+  posting(location.origin + home + made.rest);
   $("unsaved").hidden = true;
   $("saved").hidden = false;
+  record(made);
   try {
     sessionStorage.removeItem("move-idea");
   } catch {}
@@ -437,13 +427,27 @@ $("save").onclick = async () => {
   heads[2].focus({ preventScroll: true });
 };
 
-/** The post for X, ready to send. */
+/**
+ * The post for X, ready to send. X shows a link as a still picture, and plays a film that is in the post. So the film goes
+ * with it: a phone's share sheet hands it over, and a computer downloads it, to be added by hand.
+ */
 function posting(link) {
   const words = mine.title ? say("{title}, with letters drawn by everyone.", { title: quoted(mine) }) : say("Made with letters drawn by everyone.");
-  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: `${words} @clementrog @community_sans`, url: link })}`;
+  mine.post = `${words} @clementrog @community_sans`;
+  mine.link = link;
+  $("post").href = `https://x.com/intent/post?${new URLSearchParams({ text: mine.post, url: link })}`;
 }
-
-$("address").onfocus = () => $("address").select();
+$("post").onclick = (event) => {
+  const { filmed, post, link } = mine;
+  if ($("post").ariaDisabled) return event.preventDefault();
+  if (!forX(filmed)) return; // the link goes alone
+  if (shares(filmed)) {
+    event.preventDefault();
+    const words = `${post} ${link}`;
+    copy(words); // X on an iPhone takes the film and drops the words: they are there to paste
+    share({ files: [filmed], text: words });
+  } else if (!touch.matches) download(filmed);
+};
 
 $("again").onclick = () => {
   $("idea").value = $("code").value = "";
@@ -455,40 +459,39 @@ $("again").onclick = () => {
   if (up) close();
 };
 
-let filming = false;
-let filmed = null; // the film of `mine`, once made on a phone
-const share = () => navigator.share({ files: [filmed] }).catch(() => {});
-$("film").onclick = () => (filmed ? share() : record());
+const touch = matchMedia("(pointer: coarse)");
+/** A phone sends a film through its share sheet, a computer from its downloads. */
+const shares = (file) => touch.matches && !!navigator.canShare?.({ files: [file] });
+/** Some browsers can only film in WebM, which X refuses. */
+const forX = (file) => !!file?.type.includes("mp4");
+const share = (what) => navigator.share(what).catch(() => {});
+function download(file) {
+  const url = URL.createObjectURL(file);
+  Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 
-/** The loop as a film of at least 5 seconds, so a short loop comes round again. */
-async function record() {
-  const { film, title } = mine;
-  const button = $("film");
+/** The loop as a film of at least 5 seconds, so a short loop comes round again. Made once it is saved, to be there when it is posted. */
+async function record(move) {
+  const { film, title } = move;
   const canvas = Object.assign(document.createElement("canvas"), { width: STAGE, height: STAGE });
   const once = film.starts.length;
   const count = once * Math.ceil(5 / film.seconds);
   const shoot = (i) => {
     draw(canvas, film, i % once, "#0a0a0a", "#fff", true);
-    put(button, "Filming, {seconds}", { seconds: Math.ceil((count - i) / 60) });
+    if (mine === move) put($("post"), "Filming, {seconds}", { seconds: Math.ceil((count - i) / 60) });
   };
-  button.disabled = filming = true;
-  const made = await mp4(canvas, count, shoot)
-    .catch((error) => (console.warn("filming live", error), live(canvas, count, shoot)))
+  $("post").ariaDisabled = "true";
+  const made = await mp4(canvas, count, (i) => {
+    if (mine !== move) throw new Error("Another loop was made meanwhile.");
+    shoot(i);
+  })
+    .catch((error) => mine === move && (console.warn("filming live", error), live(canvas, count, shoot)))
     .catch((error) => console.error("the film", error));
-  button.disabled = filming = false;
-  if (!made) return answer(button, "Can't film here", "Download the film");
-  put(button, "Download the film");
-  const file = new File([made], `${slug(title)}.${made.type.includes("mp4") ? "mp4" : "webm"}`, { type: made.type });
-  // A phone saves a film through its share sheet, a computer in its downloads.
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    if (mine.film !== film) return; // another loop was made meanwhile
-    filmed = file;
-    put(button, "Share the film");
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  if (mine !== move) return;
+  $("post").ariaDisabled = null;
+  put($("post"), "Post it on X");
+  if (made) move.filmed = new File([made], `${slug(title)}.${forX(made) ? "mp4" : "webm"}`, { type: made.type });
 }
 /** For a browser that can't make an MP4 by itself: the canvas recorded in real time. Out of sight it stands still, so that take is thrown away, and another one starts once the page is back. */
 async function live(canvas, count, shoot) {
