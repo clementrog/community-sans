@@ -1,0 +1,23 @@
+name: npm
+
+# Publishes npm/ to https://www.npmjs.com/package/community-sans. npm trusts this file, so there is no token to keep.
+on: workflow_dispatch # by hand only: never on a push
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    # started by the owner, from main
+    if: github.actor == 'clementrog' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11
+      - run: npm publish
+        working-directory: npm

@@ -1,0 +1,46 @@
+{
+  "name": "community-sans",
+  "version": "1.0.0",
+  "description": "Community Sans, a free font drawn by 50,985 people.",
+  "keywords": [
+    "font",
+    "typeface",
+    "handwriting",
+    "variable font",
+    "webfont"
+  ],
+  "homepage": "https://communitysans.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clementrog/community-sans.git"
+  },
+  "license": "OFL-1.1",
+  "type": "module",
+  "bin": {
+    "community-sans": "cli.js"
+  },
+  "main": "index.css",
+  "style": "index.css",
+  "exports": {
+    ".": {
+      "style": "./index.css",
+      "types": "./index.d.ts",
+      "default": "./index.css"
+    },
+    "./*": "./*"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "index.css",
+    "index.d.ts",
+    "cli.js",
+    "CommunitySans.woff2",
+    "CommunitySans.ttf",
+    "OFL.txt"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

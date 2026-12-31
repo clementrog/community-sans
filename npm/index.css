@@ -1,0 +1,8 @@
+/* Community Sans, drawn by 50,985 people at communitysans.com. SIL Open Font License 1.1 */
+@font-face {
+  font-family: "Community Sans";
+  src: url("./CommunitySans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: oblique 0deg 14deg;
+  font-display: swap;
+}
