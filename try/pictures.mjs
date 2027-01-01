@@ -1,9 +1,9 @@
 // Draws the README's pictures: `node try/pictures.mjs`, nothing to install.
 //
 //   images/hero.svg     one e, and the people who pull it, one after another
-//   images/letters.svg  every letter, as the font is right now
 //   images/how.svg      one S: a person's drawing, many people's, the letter
 //
+// The pictures of version 1.0 come from the font itself (letters.py), and the graph has its own script (graph.mjs).
 // Each comes twice, for GitHub's light and dark pages. The drawings of the e
 // and the S are kept in try/hands.json, in the order people sent them, so that
 // no picture ever shows a drawing nobody has looked at.
@@ -127,46 +127,5 @@ function drawHow() {
   );
 }
 
-/** Every letter, in rows that end at the same edge: each takes the width of its ink, with an even gap between them. */
-async function drawLetters() {
-  const ROWS = [
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-    "abcdefghijklmnopqrstuvwxyz",
-    "0123456789.,:;!?¿¡'\"`*^~-_+=<>/\\|",
-    "()[]{}&@#%àáâäãåæçèéêëìíîïñ",
-    "òóôöõøœùúûüßþðÄÅÆÇÉÑÖØŒÜÞÐ",
-    "€$£♡☆∞☺☮☠♫𝄞☃☂♞♛✂✈☄",
-  ];
-  const SCALE = 0.23;
-  const LINE = 9;
-  const DOT = 14; // as thin as a line, a dot would be lost
-  const ROW = 288; // from one baseline to the next
-  const TOP = 70; // the empty top of the drawing box
-
-  const res = await fetch("https://communitysans.com/api/font/averages");
-  if (!res.ok) throw new Error(`averages: ${res.status}`);
-  const { letters } = await res.json();
-  const room = WIDTH / SCALE - LINE;
-
-  const rows = ROWS.map((row, i) => {
-    const set = [...row].map((glyph) => {
-      const lines = letters[glyph].paths;
-      const xs = lines.flat().map(([x]) => x);
-      return { lines, left: Math.min(...xs), wide: Math.max(...xs) - Math.min(...xs) };
-    });
-    const gap = (room - set.reduce((sum, { wide }) => sum + wide, 0)) / (set.length - 1);
-    let x = LINE / 2;
-    return set.map(({ lines, left, wide }) => {
-      const at = `translate(${round(x - left, 1)} ${i * ROW - TOP})`;
-      x += wide + gap;
-      return `<g transform="${at}">${path(lines.filter((line) => line.length > 1))}${path(lines.filter((line) => line.length === 1), DOT)}</g>`;
-    });
-  });
-  save("letters", Math.round(ROWS.length * ROW * SCALE), () => `<g transform="scale(${SCALE})" stroke-width="${LINE}">
-${rows.flat().join("\n")}
-</g>`);
-}
-
 drawHero();
 drawHow();
-await drawLetters();

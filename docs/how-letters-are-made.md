@@ -16,3 +16,24 @@ When the site builds the font, it also makes an accented letter as tall as the p
 People draw some letters with a different number of lines: a t in one line or two. Others use the same number of lines but different parts: a Y as a V and a stem, or as one arm and a long line. Some use the same lines and draw them another way: a two-storey a among one-storey ones, a d begun at the top of its stem instead of round its bowl. A drawing that stays far from the crowd's once lined up counts as drawn another way. The Æ and the Œ are cut up in the most ways, so for them each line must be close to the one it is averaged with. Those can't be lined up with each other, so the letter follows the way most people drew it lately. A way that only 1 or 2 drawings were made in is not shown while another has at least 3, so one person's plane is never everyone's. If about four people in a row draw it another way, that way takes over. An M, N or R in one line can begin at the foot of its stem, or at the top, going down and back up. Those are averaged together, without the way down. About 6 people in 10 draw an æ whose a has an arm over its bowl, and the others a round one, which reads as an œ. So the æ always shows a way that has the arm, when there is one.
 
 A drawing kept out by the model or by the distance grid is stored, but it never joins the average, so its way can't take over. Some ways are kept out on purpose. A z drawn like a 3 shares its top with an ordinary z, so the two mostly end up averaged together, and once enough people draw it, the letter is neither.
+
+## The vote
+
+People drew from 17 to 28 December 2026, and the letters changed every night. Version 1.0 is not the font of one of those nights. From 28 to 30 December, about 900 people voted on it.
+
+- **Letters and digits:** for each of the 62, people chose between 2 of its past versions. The one with the most votes is in the font. Votes from people who had drawn counted 3 times as much, and no letter would be different without that.
+- **The #:** people picked it in an earlier vote.
+- **Everything else**, such as accented letters, marks and small pictures: the version whose shape is closest to all the others, so the way it usually looked.
+
+## The weights and the italic
+
+All 8 styles come from the same lines, which are in [try/letters.json](../try/letters.json). The Regular is a round pen that follows them.
+
+- **Medium, Semi Bold and Bold** are the same lines with a thicker pen: 1.23, 1.55 and 2.05 times the Regular's.
+- **The italic** leans the lines by 19 degrees before the pen follows them, so its strokes stay round. The small pictures stay upright.
+
+People chose these 4 numbers in the same vote. Line up all the answers, and each number is the one in the middle. Votes from people who had drawn counted 3 times as much here too.
+
+A thick pen can fill the hole of an e. In letters and digits, the lines then move out a little to keep it open. A few other characters, such as @, € and \*, get a thinner pen instead.
+
+The space between 2 letters is worked out from their shapes, never set by hand. This step and the weights are made with the site, so their code is not in this repo.

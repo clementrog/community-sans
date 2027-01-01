@@ -1,13 +1,11 @@
-// Draws the README's graph of how many drawings people sent: `node try/graph.mjs <folder>`, nothing to install.
+// Draws the README's graph of how many drawings people sent: `node try/graph.mjs`, nothing to install.
 //
-//   growth.json                  [time in seconds, drawings by then], oldest first. Each run adds the number of now
-//   growth.svg, growth-dark.svg  the graph, for GitHub's light and dark pages
-//
-// .github/workflows/graph.yml runs it every hour and keeps these files on the `graph` branch, away from the code.
+//   try/growth.json                            [time in seconds, drawings by then], oldest first, until drawing closed
+//   images/growth.svg, images/growth-dark.svg  the graph, for GitHub's light and dark pages
 //
 // The graph has no straight line: each piece is a dash or a slash that someone drew, turned to where the number goes,
-// and the words are in the letters of that hour. The strokes are kept in try/strokes.json, so that no picture ever
-// shows a drawing nobody has looked at.
+// and the words are in the letters of version 1.0 (try/letters.json). The strokes are kept in try/strokes.json, so that
+// no picture ever shows a drawing nobody has looked at.
 import { readFileSync, writeFileSync } from "node:fs";
 import { toCurve } from "../src/paths.ts";
 
@@ -126,17 +124,9 @@ ${[
 }
 
 if (import.meta.main) {
-  const folder = process.argv[2];
-  if (!folder) throw new Error("Say which folder growth.json is in: node try/graph.mjs <folder>");
-  const file = `${folder}/growth.json`;
-  const growth = JSON.parse(readFileSync(file, "utf8"));
-  const res = await fetch("https://communitysans.com/api/font/averages");
-  if (!res.ok) throw new Error(`averages: ${res.status}`);
-  const { letters, sent } = await res.json();
-  if (!Number.isInteger(sent) || sent <= 0) throw new Error(`No number of drawings in the answer: ${sent}`);
-  // Someone can have their drawings taken out: the graph then waits for the number to pass where it was.
-  growth.push([Math.round(Date.now() / 1000), Math.max(sent, growth.at(-1)[1])]);
-  for (const [suffix, theme] of Object.entries(THEMES)) writeFileSync(`${folder}/growth${suffix}.svg`, draw(growth, letters, theme));
-  writeFileSync(file, `[\n${growth.map((point) => JSON.stringify(point)).join(",\n")}\n]\n`);
+  const read = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
+  const growth = read("growth.json");
+  const { letters } = read("letters.json");
+  for (const [suffix, theme] of Object.entries(THEMES)) writeFileSync(new URL(`../images/growth${suffix}.svg`, import.meta.url), draw(growth, letters, theme));
   console.log(`${growth.at(-1)[1].toLocaleString("en-US")} drawings, ${growth.length} points`);
 }
