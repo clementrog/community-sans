@@ -9,7 +9,7 @@ A free font drawn by everyone.
 
 About 51,000 people drew it one letter at a time, with a finger on their phone. Each letter of the font is the average of their drawings.
 
-**Version 1.0 is out**, free for any use, even at work: 4 weights, each with its italic.
+**Version 1.0 is out**: 4 weights, each with its italic. The font is free for personal and commercial use, under the [SIL Open Font License](npm/OFL.txt).
 
 **[Get the font](https://communitysans.com/docs)** · [Download the files](https://github.com/clementrog/community-sans/releases/latest) · [Who drew it](https://communitysans.com/contributors) · [Make the letters move](https://communitysans.com/move)
 
